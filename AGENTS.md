@@ -85,6 +85,32 @@ references and no bus-querying HTTP parameters; only `ebusd_tcp.py` opens a TCP 
 Bus masters seen so far: **0x30, 0x77, 0xF1**. ebusd must never use one of them as its own address
 (`-a`); `0x71` is the candidate for the write phase.
 
+## Workflow: feature requests (mattpocock main flow)
+
+For a new feature follow the mattpocock "idea → ship" main flow. Invoke the skills with the Skill
+tool; do not apply them from memory. Steps marked with `/…` can **only be started by the user**:
+offer them in one line, never try to start them yourself. If the user started the flow
+(e.g. `/grill-with-docs`, `/implement`), that skill leads and this section only complements it.
+
+1. **Clarify:** for an ambiguous request or one with several decisions, `mattpocock-skills:grilling`.
+   Record new or sharpened domain terms with `mattpocock-skills:domain-modeling` (see
+   `docs/agents/domain.md`). Skip this step for an unambiguous request.
+2. **External facts** (eBUS protocol, ebusd API, Wolf message layout, HA APIs):
+   `mattpocock-skills:research`. The result goes to `docs/research/<topic>.md` with primary sources and
+   open questions; the code comment points there.
+3. **A question needs a runnable answer** (state model, UI variants): `mattpocock-skills:prototype`.
+4. **Multi-session work:** offer `/to-spec` → `/to-tickets` → `/implement`
+   (issue tracker: `docs/agents/issue-tracker.md`).
+5. **Build:** protocol and decoding logic (catalog, parsing, command validation) with
+   `mattpocock-skills:tdd`, red-green slice by slice. For the shape of a new module use
+   `mattpocock-skills:codebase-design`. For debugging `mattpocock-skills:diagnosing-bugs`.
+6. **Before committing:** `mattpocock-skills:code-review` on the diff (Standards + Spec). Fix what it
+   finds, then run the quality gates and commit. Write the PR description with `mattpocock-skills:pr`.
+7. **Retrospective:** at the end offer `/retro`, especially if the work went sideways.
+
+You are done when the report lists which skill was used in which step, and gives half a sentence for
+each skipped step on why it was skipped.
+
 ## Working on it
 
 - Adding a value: add a `Message` to `catalog.py` (read-only unless a hardware-approved write test
