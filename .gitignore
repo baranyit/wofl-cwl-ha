@@ -1,0 +1,18 @@
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.venv/
+*.egg-info/
+.coverage
+htmlcov/
+
+# local notes and hardware validation reports (they hold real addresses)
+NOTES.md
+tests/hardware/reports/
+*.secret
+secrets.yaml
+.claude/settings.local.json
+.claude/worktrees/
+.DS_Store

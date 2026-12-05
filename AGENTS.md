@@ -1,0 +1,150 @@
+# AGENTS.md — Wolf CWL-400 Excellent Home Assistant integration
+
+Guidance for AI coding agents (Claude Code, Codex, Copilot, Cursor, etc.). The project is in
+**early development (0.x)**: the integration exists, but the eBUS messages of the ventilation unit are
+still being decoded, so the message catalog is a contract waiting to be filled. The code and its
+docstrings are the documentation (message contract: `catalog.py`; ebusd API facts: `ebusd_http.py`,
+`ebusd_tcp.py`). Keep knowledge in code, tests, this file and `README.md`; `docs/` holds only agent
+workflow files and research notes. Chat with the maintainer is in **Hungarian**; everything committed
+is in **English** (Hungarian only in `translations/hu.json`).
+
+## What it is
+
+A native async Home Assistant integration for a **Wolf CWL-400 Excellent** heat recovery ventilation
+unit on **eBUS**, through an [ebusd](https://github.com/john30/ebusd) daemon (no cloud, no MQTT):
+
+```
+CWL-400 ── eBUS ── esp-ebus adapter (WiFi) ── ebusd (Proxmox LXC) ── this integration ── HA
+                                              HTTP :8080 (read)
+                                              TCP  :8888 (write, opt-in)
+```
+
+It shows temperatures, humidity, fan speeds, air flow and bypass state, and offers one opt-in control:
+the **fan stage**. ebusd does the bus work (arbitration, decoding with our CSV, raw logging); the
+integration only reads ebusd's cache and, if the user enabled it, sends a `write` command.
+
+The unit has a history of **rebooting when the bus was disturbed** (adapter powered from the bus,
+active scanning, address clash with the factory panel). The bus is therefore treated as **fragile**:
+reads cause zero bus traffic and nothing is ever written unless a user asked.
+
+## Invariants (a change that breaks one is rejected even if tests pass)
+
+1. **Reads cause no bus traffic.** The read path only calls ebusd's HTTP `GET /data/<circuit>` and
+   never passes `required`, `poll`, `maxage` or any other parameter that makes ebusd query the bus.
+   Values come from what ebusd saw passively. `tests/test_architecture.py` enforces it.
+2. **No automatic writes.** Setup, polling, reload, diagnostics and unload send nothing over TCP.
+   The TCP port is used only for a `write` command a user asked for (the fan stage select).
+   The integration never sends `read`, `scan`, `grab` or any other ebusd command.
+3. **Write mode is off by default** (options flow). Only catalog messages with `writable=True` can be
+   written, and only values from their closed `options` set. One write per user action, serialized,
+   no retries, no replay.
+4. **Never silently round or guess.** A value outside the allowed set is rejected before any I/O.
+   A message ebusd does not report is absent (entity not created); a message older than the stale
+   limit makes its entity unavailable, never shows an old value as current.
+5. **The catalog is a contract with our ebusd CSV.** `catalog.py` names the circuit and the message
+   names that `ebusd/` CSV files must produce. Renaming a message is a breaking change for both sides
+   and is done in one change.
+6. **Unique IDs are stable**: `wolf_cwl_<key>` per catalog key, plus the config entry. Renaming a key
+   splits users' history.
+7. **No secrets or real addresses** in the repository, logs, diagnostics or tests. Diagnostics redact
+   the host; tests use `192.0.2.x` (TEST-NET-1).
+
+## Layout
+
+```
+custom_components/wolf_cwl/
+  errors.py const.py models.py catalog.py     pure core (no homeassistant imports)
+  ebusd_http.py client.py                     READ path (HTTP GET only, never references writes)
+  ebusd_tcp.py commands.py                    the ONLY write route (TCP `write` line)
+  coordinator.py entity.py sensor.py binary_sensor.py select.py
+  config_flow.py diagnostics.py __init__.py   Home Assistant layer
+  brand/ strings.json translations/{en,hu}.json
+ebusd/        our ebusd CSV for the CWL (message names must match catalog.py)
+tests/        unit + HA tests on tests/fakes.py (FakeEbusd); tests/hardware is opt-in, never in CI
+docs/agents/  how the mattpocock skills use this repo (issue tracker, labels, domain docs)
+```
+
+`tests/test_architecture.py` enforces: core modules are HA-free; the read path has no write
+references and no bus-querying HTTP parameters; only `ebusd_tcp.py` opens a TCP connection.
+
+## Domain glossary
+
+| Term | Meaning | In code |
+|---|---|---|
+| CWL | the Wolf ventilation unit (eBUS slave 0x7C, master 0x77) | device |
+| panel | the factory Wolf control panel on the bus (master 0x30) | — |
+| outdoor air (Außenluft) | fresh air entering the unit | `outdoor_air_temperature` |
+| supply air (Zuluft) | air blown into the rooms | `supply_air_temperature` |
+| extract air (Abluft) | air taken from the rooms | `extract_air_temperature`, `extract_air_humidity` |
+| exhaust air (Fortluft) | air leaving the building | `exhaust_air_temperature` |
+| fan stage (Lüftungsstufe) | 0 = humidity protection, 1 = reduced, 2 = nominal, 3 = intensive | `fan_stage` |
+| bypass | summer bypass flap around the heat exchanger | `bypass_open` |
+| passive phase | ebusd runs `--readonly` on the adapter's listen-only port; nothing can be written | — |
+| circuit | ebusd's name for one device's message set; ours is `cwl` | `CIRCUIT` |
+
+Bus masters seen so far: **0x30, 0x77, 0xF1**. ebusd must never use one of them as its own address
+(`-a`); `0x71` is the candidate for the write phase.
+
+## Working on it
+
+- Adding a value: add a `Message` to `catalog.py` (read-only unless a hardware-approved write test
+  exists), the matching line in the ebusd CSV, an entity description, en + hu strings and a
+  `FakeEbusd` entry in the tests. Unique ID is `wolf_cwl_<key>`.
+- Keep `strings.json` and `translations/en.json` identical; every key needs a Hungarian translation.
+- Update `README.md` and docstrings in the same change as the behaviour.
+
+## Quality gates (all clean before proposing a change)
+
+Set up once: `python3.13 -m venv .venv && .venv/bin/pip install -e ".[dev]" --config-settings
+editable_mode=compat` (or the `uv` equivalent), then `source .venv/bin/activate`.
+
+```
+python -m pytest
+ruff check . && ruff format --check .
+mypy            # strict, custom_components only
+```
+
+CI also runs hassfest and HACS validation (the manifest must not list requirements that Home
+Assistant itself provides, e.g. `aiohttp`). Tests use `FakeEbusd`; real sleeps stay below 0.5 s.
+
+## Hardware
+
+- The live setup (ebusd host, adapter address, Proxmox container) is the maintainer's; addresses are
+  never committed. Ask in chat when you need them.
+- Reading ebusd's HTTP `/data` is harmless (cache only) and may be used for analysis. Anything that
+  reaches the bus — `ebusctl read`, `scan`, `write`, changing ebusd options, restarting the adapter —
+  needs the maintainer's explicit approval in chat, every time.
+- Any hardware write needs separate human approval and a recovery plan (one message, observe the
+  unit for a reboot, restore). `tests/hardware/` (opt-in, `WOLF_CWL_HW_HOST`, writes also need
+  `WOLF_CWL_HW_WRITE_OK=1`) is the place for such tests, never CI.
+- Validated so far: ebusd receives the bus passively (signal acquired, three masters). No CWL message
+  is decoded yet, so every catalog entry is **unverified** and no write is verified.
+
+## Git, versioning and releases
+
+Semantic versioning. **Every merge to `main` raises the version**; the agent picks the level:
+
+- **Major:** breaking (removed/renamed options, entities, catalog messages, changed `unique_id`).
+  While on `0.x`, breaking raises **minor**; `1.0.0` is the maintainer's decision.
+- **Minor:** backward-compatible feature or behaviour change.
+- **Patch:** bug fix, or no user-visible behaviour change (docs, tests, CI, refactoring, branding).
+
+In the same PR as the change: raise `version` in `manifest.json` and `pyproject.toml` and in the
+README status line `(X.Y.Z,`; add a CHANGELOG section on top (`## X.Y.Z (unreleased, beta)`); state
+the level and reason in the PR description. `tests/test_version.py` enforces agreement.
+
+`main` is protected by a repository ruleset with no bypass, the maintainer included: no direct
+pushes, force pushes or deletion; every change lands through a pull request that only the
+maintainer merges. **Squash merge is the only allowed method**, so one PR becomes one commit on
+`main` whose title is the PR title and whose message is the PR description: write both as the final
+commit message (English, with the attribution lines). Merging requires these checks to pass:
+`pytest`, `ruff + mypy`, `hassfest`, `HACS validation`. Renaming a workflow job means updating the
+ruleset's required checks in the same change, or every PR waits for a check that never runs.
+
+GitHub Actions are pinned to commit SHAs (Dependabot keeps them current). Pull requests from this
+repository also get an automated Claude security review (`security-review.yml`, needs the
+`CLAUDE_API_KEY` secret).
+
+Releases (HACS installs from GitHub releases): after the merge, with CI, Hassfest and HACS
+validation green on `main`, create a GitHub release `v<version>` (tag on the squash commit, not a
+pre-release) whose body is the CHANGELOG section. Only on the maintainer's request.
