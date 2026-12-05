@@ -1,0 +1,110 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Csatlakozás az ebusd-hez",
+        "description": "Az ebusd démon címe, amely a Wolf CWL eBUS-forgalmát dekódolja. A beállítás csak az ebusd HTTP API-ját olvassa, a buszra semmit nem küld.",
+        "data": {
+          "name": "Név",
+          "host": "ebusd címe",
+          "http_port": "ebusd HTTP port",
+          "tcp_port": "ebusd parancsport (TCP)"
+        }
+      },
+      "reconfigure": {
+        "title": "Az ebusd címének módosítása",
+        "data": {
+          "host": "ebusd címe",
+          "http_port": "ebusd HTTP port",
+          "tcp_port": "ebusd parancsport (TCP)"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Az ebusd HTTP portja nem érhető el.",
+      "not_ebusd": "A cím válaszolt, de nem úgy, mint az ebusd HTTP API-ja (ellenőrizd a --httpport kapcsolót).",
+      "unknown": "Váratlan hiba."
+    },
+    "abort": {
+      "already_configured": "A Wolf CWL már be van állítva.",
+      "single_instance_allowed": "Csak egy Wolf CWL állítható be.",
+      "reconfigure_successful": "Az újrakonfigurálás sikerült."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Lekérdezés és ventilátorvezérlés",
+        "description": "A lekérdezés csak az ebusd gyorsítótárát olvassa, buszforgalmat nem okoz. Az írás alapból ki van kapcsolva. Bekapcsolva megjelenik a ventilációs fokozat vezérlője; minden változtatás egyszer megy ki az ebusd-nek, amely nem futhat --readonly módban. Az írás hardveren még nincs ellenőrizve.",
+        "data": {
+          "poll_interval": "Lekérdezési időköz (mp)",
+          "write_enabled": "Ventilációs fokozat vezérlése (alapból ki)"
+        }
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "outdoor_air_temperature": {
+        "name": "Külső levegő hőmérséklete"
+      },
+      "supply_air_temperature": {
+        "name": "Befújt levegő hőmérséklete"
+      },
+      "extract_air_temperature": {
+        "name": "Elszívott levegő hőmérséklete"
+      },
+      "exhaust_air_temperature": {
+        "name": "Kidobott levegő hőmérséklete"
+      },
+      "extract_air_humidity": {
+        "name": "Elszívott levegő páratartalma"
+      },
+      "supply_fan_speed": {
+        "name": "Befúvó ventilátor fordulatszáma"
+      },
+      "exhaust_fan_speed": {
+        "name": "Elszívó ventilátor fordulatszáma"
+      },
+      "air_flow": {
+        "name": "Légmennyiség"
+      },
+      "fan_stage": {
+        "name": "Ventilációs fokozat",
+        "state": {
+          "0": "Páravédelem",
+          "1": "Csökkentett",
+          "2": "Névleges",
+          "3": "Intenzív"
+        }
+      }
+    },
+    "binary_sensor": {
+      "bypass_open": {
+        "name": "Bypass"
+      }
+    },
+    "select": {
+      "fan_stage": {
+        "name": "Ventilációs fokozat",
+        "state": {
+          "0": "Páravédelem",
+          "1": "Csökkentett",
+          "2": "Névleges",
+          "3": "Intenzív"
+        }
+      }
+    }
+  },
+  "exceptions": {
+    "command_rejected": {
+      "message": "A parancs küldés előtt elutasítva: {reason}"
+    },
+    "command_refused": {
+      "message": "Az ebusd elutasította a parancsot: {reason}"
+    },
+    "command_failed": {
+      "message": "A parancsot nem sikerült elküldeni az ebusd-nek: {reason}"
+    }
+  }
+}

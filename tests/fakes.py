@@ -1,0 +1,88 @@
+"""In-process ebusd double: the HTTP ``/data`` cache and the TCP command port."""
+
+from __future__ import annotations
+
+from typing import Any
+
+from custom_components.wolf_cwl.catalog import CIRCUIT
+from custom_components.wolf_cwl.errors import TransportError
+
+NOW = 1_800_000_000  # a fixed unix time used as "now" in tests
+
+# Catalog name → (raw value as ebusd would serialize it, field name).
+DEFAULT_VALUES: dict[str, Any] = {
+    "OutdoorAirTemp": 3.5,
+    "SupplyAirTemp": 19.2,
+    "ExtractAirTemp": 22.1,
+    "ExhaustAirTemp": 6.4,
+    "ExtractAirHumidity": 48,
+    "SupplyFanSpeed": 1450,
+    "ExhaustFanSpeed": 1480,
+    "AirFlow": 180,
+    "BypassState": "off",
+    "FanStage": 2,
+}
+
+
+def message(name: str, value: Any, lastup: int = NOW - 5, field: str = "value") -> dict[str, Any]:
+    return {
+        "name": name,
+        "passive": True,
+        "write": False,
+        "lastup": lastup,
+        "zz": "7c",
+        "fields": {field: {"value": value}},
+    }
+
+
+def payload(
+    messages: dict[str, dict[str, Any]] | None = None,
+    signal: bool | None = True,
+    circuit: str = CIRCUIT,
+) -> dict[str, Any]:
+    status: dict[str, Any] = {"version": "ebusd 26.1.26.1", "masters": 3}
+    if signal is not None:
+        status["signal"] = signal
+    body: dict[str, Any] = {"global": status}
+    if messages is not None:
+        body[circuit] = {"lastup": NOW - 5, "messages": messages}
+    return body
+
+
+def default_messages() -> dict[str, dict[str, Any]]:
+    return {name: message(name, value) for name, value in DEFAULT_VALUES.items()}
+
+
+class FakeEbusd:
+    """Both backends of one ebusd. Records every request so tests can assert on bus safety."""
+
+    def __init__(self) -> None:
+        self.messages: dict[str, dict[str, Any]] = default_messages()
+        self.signal: bool | None = True
+        self.reachable = True
+        self.paths: list[str] = []
+        self.lines: list[str] = []
+        self.answer = "done"
+        self.requests_started = 0
+
+    # JsonBackend
+    async def get_json(self, path: str) -> Any:
+        self.requests_started += 1
+        self.paths.append(path)
+        if not self.reachable:
+            raise TransportError("unreachable")
+        if path == "/data":
+            return payload(self.messages, self.signal)
+        if path == f"/data/{CIRCUIT}":
+            return payload(self.messages, self.signal)
+        raise TransportError(f"HTTP 404 for {path}")
+
+    # LineBackend
+    async def request(self, line: str) -> str:
+        self.lines.append(line)
+        if not self.reachable:
+            raise TransportError("unreachable")
+        if line.startswith("write ") and self.answer == "done":
+            _, _, _, name, value = line.split(" ")
+            self.messages[name] = message(name, int(value) if value.isdigit() else value)
+        return self.answer

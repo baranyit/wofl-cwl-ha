@@ -1,0 +1,111 @@
+"""Read path: ebusd's /data answer → Snapshot, and the probe."""
+
+from __future__ import annotations
+
+import pytest
+
+from custom_components.wolf_cwl.catalog import DEFAULT_MAX_AGE, MESSAGE_BY_KEY, MESSAGES
+from custom_components.wolf_cwl.client import EbusdReadClient, convert, parse_snapshot
+from custom_components.wolf_cwl.errors import ProtocolError
+
+from .fakes import NOW, FakeEbusd, default_messages, message, payload
+
+
+def test_all_catalog_values_are_read() -> None:
+    snapshot = parse_snapshot(payload(default_messages()), NOW)
+    assert set(snapshot.readings) == {m.key for m in MESSAGES}
+    assert snapshot.known == {m.key for m in MESSAGES}
+    assert snapshot.readings["outdoor_air_temperature"].value == 3.5
+    assert snapshot.readings["extract_air_humidity"].value == 48.0
+    assert snapshot.readings["bypass_open"].value is False
+    assert snapshot.readings["fan_stage"].value == "2"
+    assert snapshot.status.signal is True and snapshot.status.version == "ebusd 26.1.26.1"
+    assert not snapshot.stale and not snapshot.invalid
+
+
+def test_messages_missing_from_the_csv_are_not_known() -> None:
+    snapshot = parse_snapshot(payload({"AirFlow": message("AirFlow", 150)}), NOW)
+    assert snapshot.known == {"air_flow"}
+    assert set(snapshot.readings) == {"air_flow"}
+
+
+def test_no_circuit_section_means_nothing_known() -> None:
+    snapshot = parse_snapshot(payload(None), NOW)
+    assert snapshot.known == frozenset() and snapshot.readings == {}
+
+
+def test_defined_but_never_seen_is_known_without_value() -> None:
+    snapshot = parse_snapshot(payload({"AirFlow": message("AirFlow", None, lastup=0)}), NOW)
+    assert snapshot.known == {"air_flow"}
+    assert snapshot.readings == {}
+
+
+def test_old_values_are_stale_not_current() -> None:
+    old = NOW - DEFAULT_MAX_AGE - 1
+    msgs = {"AirFlow": message("AirFlow", 150, lastup=old)}
+    snapshot = parse_snapshot(payload(msgs), NOW)
+    assert snapshot.stale == {"air_flow"}
+    assert "air_flow" not in snapshot.readings
+
+
+def test_values_sent_only_on_change_never_go_stale() -> None:
+    msgs = {"FanStage": message("FanStage", 1, lastup=NOW - 86_400)}
+    assert parse_snapshot(payload(msgs), NOW).readings["fan_stage"].value == "1"
+
+
+@pytest.mark.parametrize(
+    ("key", "raw"),
+    [
+        ("air_flow", "-"),
+        ("air_flow", True),
+        ("air_flow", float("nan")),
+        ("bypass_open", "half"),
+        ("fan_stage", 4),
+        ("fan_stage", 2.5),
+        ("fan_stage", True),
+    ],
+)
+def test_values_outside_the_catalog_are_rejected_not_guessed(key: str, raw: object) -> None:
+    with pytest.raises(ValueError):
+        convert(MESSAGE_BY_KEY[key], raw)
+
+
+def test_invalid_value_is_reported_and_left_out() -> None:
+    snapshot = parse_snapshot(payload({"FanStage": message("FanStage", 7)}), NOW)
+    assert "fan_stage" in snapshot.invalid and "fan_stage" not in snapshot.readings
+
+
+@pytest.mark.parametrize(("raw", "expected"), [(1, True), ("on", True), ("closed", False)])
+def test_boolean_spellings(raw: object, expected: bool) -> None:
+    assert convert(MESSAGE_BY_KEY["bypass_open"], raw) is expected
+
+
+def test_first_field_is_used_when_the_catalog_names_none() -> None:
+    msgs = {"AirFlow": message("AirFlow", 99, field="flow")}
+    assert parse_snapshot(payload(msgs), NOW).readings["air_flow"].value == 99.0
+
+
+def test_signal_absent_is_unknown() -> None:
+    assert parse_snapshot(payload({}, signal=None), NOW).status.signal is None
+
+
+@pytest.mark.parametrize("bad", [[], "x", {"cwl": {}}])
+def test_answers_that_are_not_ebusd_raise(bad: object) -> None:
+    with pytest.raises(ProtocolError):
+        parse_snapshot(bad, NOW)
+
+
+async def test_client_reads_only_the_cache_paths() -> None:
+    fake = FakeEbusd()
+    client = EbusdReadClient(fake)
+    status = await client.probe()
+    snapshot = await client.read_state(NOW)
+    assert status.signal is True and snapshot.readings
+    assert fake.paths == ["/data", "/data/cwl"]
+    assert fake.lines == []
+
+
+def test_without_bus_signal_nothing_is_current() -> None:
+    snapshot = parse_snapshot(payload(default_messages(), signal=False), NOW)
+    assert snapshot.readings == {}
+    assert snapshot.stale == snapshot.known == {m.key for m in MESSAGES}

@@ -56,6 +56,7 @@ custom_components/wolf_cwl/
   errors.py const.py models.py catalog.py     pure core (no homeassistant imports)
   ebusd_http.py client.py                     READ path (HTTP GET only, never references writes)
   ebusd_tcp.py commands.py                    the ONLY write route (TCP `write` line)
+  runtime.py                                  read client / command executor factories
   coordinator.py entity.py sensor.py binary_sensor.py select.py
   config_flow.py diagnostics.py __init__.py   Home Assistant layer
   brand/ strings.json translations/{en,hu}.json
@@ -113,8 +114,8 @@ each skipped step on why it was skipped.
 
 ## Working on it
 
-- Adding a value: add a `Message` to `catalog.py` (read-only unless a hardware-approved write test
-  exists), the matching line in the ebusd CSV, an entity description, en + hu strings and a
+- Adding a value: add a `Message` to `catalog.py` (read-only unless the maintainer asked for it
+  as a control; `fan_stage` is the only one), the matching line in the ebusd CSV, an entity description, en + hu strings and a
   `FakeEbusd` entry in the tests. Unique ID is `wolf_cwl_<key>`.
 - Keep `strings.json` and `translations/en.json` identical; every key needs a Hungarian translation.
 - Update `README.md` and docstrings in the same change as the behaviour.
@@ -143,6 +144,8 @@ Assistant itself provides, e.g. `aiohttp`). Tests use `FakeEbusd`; real sleeps s
 - Any hardware write needs separate human approval and a recovery plan (one message, observe the
   unit for a reboot, restore). `tests/hardware/` (opt-in, `WOLF_CWL_HW_HOST`, writes also need
   `WOLF_CWL_HW_WRITE_OK=1`) is the place for such tests, never CI.
+- A writable catalog message is offered only with write mode on. Before the maintainer turns write
+  mode on for real, the write needs a hardware-approved test (pattern above).
 - Validated so far: ebusd receives the bus passively (signal acquired, three masters). No CWL message
   is decoded yet, so every catalog entry is **unverified** and no write is verified.
 

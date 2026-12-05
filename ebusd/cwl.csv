@@ -1,0 +1,18 @@
+# Wolf CWL-400 Excellent – ebusd message definitions (circuit "cwl"). DRAFT: nothing decoded yet.
+# Message names must match custom_components/wolf_cwl/catalog.py (see README.md in this folder).
+# Format: https://github.com/john30/ebusd/wiki/4.1.-Message-definition
+#
+# type (r[1-9];w;u),circuit,name,[comment],[QQ],ZZ,PBSB,[ID],field1,part (m/s),datatypes/templates,divider/values,unit,comment
+#
+# Planned (fill in ZZ/PBSB/ID and field types once the passive logs are decoded):
+# u,cwl,OutdoorAirTemp,,,7c,40??,,temp,s,D2C,,°C,
+# u,cwl,SupplyAirTemp,,,7c,40??,,temp,s,D2C,,°C,
+# u,cwl,ExtractAirTemp,,,7c,40??,,temp,s,D2C,,°C,
+# u,cwl,ExhaustAirTemp,,,7c,40??,,temp,s,D2C,,°C,
+# u,cwl,ExtractAirHumidity,,,7c,40??,,humidity,s,UCH,,%,
+# u,cwl,SupplyFanSpeed,,,7c,40??,,speed,s,UIN,,rpm,
+# u,cwl,ExhaustFanSpeed,,,7c,40??,,speed,s,UIN,,rpm,
+# u,cwl,AirFlow,,,7c,40??,,flow,s,UIN,,m³/h,
+# u,cwl,BypassState,,,7c,40??,,state,s,UCH,0=off;1=on,,
+# u,cwl,FanStage,,,7c,40??,,stage,s,UCH,,,
+# w,cwl,FanStage,,,7c,40??,,stage,m,UCH,,,
