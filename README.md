@@ -24,19 +24,19 @@ CWL-400 ── eBUS ── eBUS adapter ── ebusd ──HTTP (read) / TCP (wr
 | Kind | Entities |
 |---|---|
 | Temperatures | outdoor air, extract air (the CWL has no supply- or exhaust-air sensor) |
-| Other metrics | extract air humidity, supply and exhaust fan speed, supply and extract air flow |
+| Other metrics | supply and exhaust fan speed, supply and extract air flow (no humidity: the unit has no humidity sensor) |
 | States | bypass (initializing, opening, closing, open, closed, error, calibrating), fan stage (0 humidity protection, 1 reduced, 2 nominal, 3 intensive) |
 | Binary sensor | filter (on = dirty) |
 | Control | none yet: the **fan stage** select appears only once a stage write is verified on hardware |
 
 An entity is created only for values ebusd's configuration defines. A value not updated for 15
-minutes shows as unavailable instead of an old number (ebusd polls each one about every 100 s). When
+minutes shows as unavailable instead of an old number (ebusd polls each one about every 90 s). When
 ebusd loses the bus signal, every entity becomes unavailable.
 
 ## How it stays gentle with the bus
 
 - The integration's polling reads ebusd's cache (`GET /data/cwl`) and causes **no bus traffic**.
-- ebusd polls only the 10 messages of our CSV, one every 10 s (`--pollinterval=10`), with its own
+- ebusd polls only the 9 messages of our CSV, one every 10 s (`--pollinterval=10`), with its own
   master address, and never scans.
 - Nothing is ever written: the CSV has no write messages and the catalog no writable value. Once the
   fan stage write is verified, it will still need write mode in the options and a user action, one
@@ -58,7 +58,7 @@ ebusd loses the bus signal, every entity becomes unavailable.
 |---|---|
 | ebusd receives the CWL's bus passively | verified (three bus masters seen) |
 | Fan stage read by the panel (`40 22` ID `01`) | seen passively |
-| Polled values (temperatures, humidity, fan speeds, flows, bypass, filter) | **not yet**: CSV from the Brink layout, waiting for the read phase |
+| Polled values (temperatures, fan speeds, flows, bypass, filter) | read from the unit, plausible (2026-12-06, read phase) |
 | Writing the fan stage | **not yet**: the panel re-sends its stage every minute; needs a hardware-approved test |
 
 ## Development

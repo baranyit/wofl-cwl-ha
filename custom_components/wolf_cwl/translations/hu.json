@@ -51,9 +51,6 @@
       "extract_air_temperature": {
         "name": "Elszívott levegő hőmérséklete"
       },
-      "extract_air_humidity": {
-        "name": "Elszívott levegő páratartalma"
-      },
       "supply_fan_speed": {
         "name": "Befúvó ventilátor fordulatszáma"
       },

@@ -72,7 +72,7 @@ Request bytes are given as `PBSB NN DD`. The reply data is shown without its NN 
 - Is E100 a live fault or a stale code? The panel shows no error; `4090` (error history) is unread.
 - Which device is master 0xF1, and is its slave 0xF6 answering? This needs an active scan; decide before running one.
 - Does a ~2021 Wolf build at 0x7C accept `40CB`/`40A3`? These are only proven on Brink AirControl setups.
-- Is humidity signed or unsigned, and is the divisor really 10? Check against the panel display.
+- ~~Humidity sign and divisor~~: moot for our unit. Read 2026-12-06: ID `20` = 0.0, ID `21` (humidity boost state) = 2 "SensorNotActive", so there is no RH sensor. ID `04` (type DIP switch) = 28 (`02 00 1c`), not in Brink's table; probably a Wolf-specific value.
 
 ## Sources (all opened)
 

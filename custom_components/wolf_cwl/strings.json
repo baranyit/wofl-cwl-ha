@@ -51,9 +51,6 @@
       "extract_air_temperature": {
         "name": "Extract air temperature"
       },
-      "extract_air_humidity": {
-        "name": "Extract air humidity"
-      },
       "supply_fan_speed": {
         "name": "Supply fan speed"
       },

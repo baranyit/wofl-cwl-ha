@@ -1,4 +1,4 @@
-"""Read-only sensors: temperatures, humidity, fan speeds, air flows, bypass and fan stage."""
+"""Read-only sensors: temperatures, fan speeds, air flows, bypass and fan stage."""
 
 from __future__ import annotations
 
@@ -9,7 +9,6 @@ from homeassistant.components.sensor import (
     SensorStateClass,
 )
 from homeassistant.const import (
-    PERCENTAGE,
     REVOLUTIONS_PER_MINUTE,
     UnitOfTemperature,
     UnitOfVolumeFlowRate,
@@ -54,13 +53,6 @@ def _air_flow(key: str) -> SensorEntityDescription:
 DESCRIPTIONS: tuple[SensorEntityDescription, ...] = (
     _temperature("outdoor_air_temperature"),
     _temperature("extract_air_temperature"),
-    SensorEntityDescription(
-        key="extract_air_humidity",
-        device_class=SensorDeviceClass.HUMIDITY,
-        native_unit_of_measurement=PERCENTAGE,
-        state_class=SensorStateClass.MEASUREMENT,
-        suggested_display_precision=0,
-    ),
     _fan_speed("supply_fan_speed"),
     _fan_speed("exhaust_fan_speed"),
     _air_flow("supply_air_flow"),

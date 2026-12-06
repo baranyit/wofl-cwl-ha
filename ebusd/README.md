@@ -7,7 +7,8 @@ ebusd decodes the bus with the CSV files in this folder; the integration reads t
 The CWL is a rebranded Brink Renovent Excellent. Every value is read with `40 22`, one data byte
 `NN=01` with the value's ID, and a 2-byte big-endian reply. The layout is taken from the official
 ENCON/Brink definitions in john30/ebusd-configuration and other Wolf users' logs; sources and open
-questions are in `docs/research/wolf-cwl-ebus.md`. None of it is verified on our unit yet.
+questions are in `docs/research/wolf-cwl-ebus.md`. Every message below was read from our unit on
+2026-12-06 with plausible values.
 
 ## Contract (from `catalog.py`)
 
@@ -20,7 +21,6 @@ hardware-approved test.
 | `FanStage` | `01` | fan stage `0`–`3` (humidity protection, reduced, nominal, intensive) | UIR |
 | `ExtractAirTemp` | `07` | extract air (from the rooms) temperature, °C | SIR /10 |
 | `OutdoorAirTemp` | `08` | outdoor air temperature, °C | SIR /10 |
-| `ExtractAirHumidity` | `20` | extract air relative humidity, % (needs the humidity sensor) | SIR /10 |
 | `SupplyFanSpeed` | `02` | supply fan speed, rpm | UIR |
 | `ExhaustFanSpeed` | `03` | exhaust fan speed, rpm | UIR |
 | `SupplyAirFlow` | `0b` | actual supply air flow, m³/h | UIR |
@@ -28,15 +28,17 @@ hardware-approved test.
 | `BypassState` | `0e` | `initializing`, `opening`, `closing`, `open`, `closed`, `error`, `calibrating` | UIR list |
 | `FilterDirty` | `18` | `no` / `yes` | UIR list |
 
-The CWL has no supply- or exhaust-air temperature sensor.
+The CWL has no supply- or exhaust-air temperature sensor, and ours has no humidity sensor (ID `21`,
+humidity boost state, reads 2 = sensor not active; ID `20` reads 0.0). Type ID `04` reads 28, which
+is not in Brink's type table.
 
 ## Installation
 
 Copy `cwl.csv` to ebusd's `--configpath` directory (in our setup `/etc/ebusd/csv`) and restart
 ebusd. Polling needs ebusd **without** `--readonly` and **without** `--scanconfig` (no scan; ebusd
 then loads every file in `--configpath`), on the adapter's enhanced port, with an own master address
-that no device uses (0x30, 0x77 and 0xF1 are taken) and a slow poll (each of the 10 messages about
-every 100 s):
+that no device uses (0x30, 0x77 and 0xF1 are taken) and a slow poll (each of the 9 messages about
+every 90 s):
 
 ```
 EBUSD_OPTS="-d enh:<adapter>:3335 -a 0x31 --pollinterval=10 --configpath=/etc/ebusd/csv --httpport=8080"

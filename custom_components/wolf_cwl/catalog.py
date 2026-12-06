@@ -9,8 +9,9 @@ The CWL is a rebranded Brink Renovent Excellent: every value is read with ``40 2
 ID (``docs/research/wolf-cwl-ebus.md``). The panel only reads the fan stage, so ebusd polls every
 message itself (CSV type ``r1``); the integration still only reads ebusd's cache. The CWL has no
 supply- or exhaust-air temperature sensor. Status (2026-12): the layout comes from the official
-ENCON/Brink definitions and other Wolf users' logs, not yet from our unit, and nothing is writable
-until a fan stage write passes a hardware-approved test.
+ENCON/Brink definitions; every value was read back from our unit on 2026-12-06. There is no
+humidity value: our CWL has no humidity sensor (``40 22`` ID ``21`` = 2, sensor not active).
+Nothing is writable until a fan stage write passes a hardware-approved test.
 """
 
 from __future__ import annotations
@@ -22,7 +23,7 @@ from typing import Final
 CIRCUIT: Final = "cwl"
 
 # Age after which a value is no longer shown as current. ebusd polls each message about every
-# 100 s (10 messages, ``--pollinterval=10``), so 15 minutes of silence means something is wrong.
+# 90 s (9 messages, ``--pollinterval=10``), so 15 minutes of silence means something is wrong.
 DEFAULT_MAX_AGE: Final = 900
 
 
@@ -66,7 +67,6 @@ BYPASS_STATES: Final = (
 MESSAGES: Final[tuple[Message, ...]] = (
     Message("outdoor_air_temperature", "OutdoorAirTemp", Kind.NUMBER),
     Message("extract_air_temperature", "ExtractAirTemp", Kind.NUMBER),
-    Message("extract_air_humidity", "ExtractAirHumidity", Kind.NUMBER),
     Message("supply_fan_speed", "SupplyFanSpeed", Kind.NUMBER),
     Message("exhaust_fan_speed", "ExhaustFanSpeed", Kind.NUMBER),
     Message("supply_air_flow", "SupplyAirFlow", Kind.NUMBER),

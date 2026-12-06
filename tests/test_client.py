@@ -16,7 +16,7 @@ def test_all_catalog_values_are_read() -> None:
     assert set(snapshot.readings) == {m.key for m in MESSAGES}
     assert snapshot.known == {m.key for m in MESSAGES}
     assert snapshot.readings["outdoor_air_temperature"].value == 3.5
-    assert snapshot.readings["extract_air_humidity"].value == 48.0
+    assert snapshot.readings["extract_air_temperature"].value == 22.1
     assert snapshot.readings["bypass_state"].value == "closed"
     assert snapshot.readings["filter_dirty"].value is False
     assert snapshot.readings["fan_stage"].value == "2"
@@ -115,3 +115,8 @@ def test_without_bus_signal_nothing_is_current() -> None:
     snapshot = parse_snapshot(payload(default_messages(), signal=False), NOW)
     assert snapshot.readings == {}
     assert snapshot.stale == snapshot.known == {m.key for m in MESSAGES}
+
+
+def test_no_humidity_without_the_sensor() -> None:
+    """Our CWL reports humidity boost state 2 (sensor not active): 0 % would be a guess."""
+    assert "extract_air_humidity" not in MESSAGE_BY_KEY
