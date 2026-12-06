@@ -13,7 +13,7 @@
 ## Agent skills
 
 Every change follows the mattpocock main flow in `AGENTS.md` (Workflow: feature requests), with the
-security review before every push.
+security review before opening a PR.
 
 ### Issue tracker
 
