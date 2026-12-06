@@ -56,6 +56,7 @@ custom_components/wolf_cwl/
   errors.py const.py models.py catalog.py     pure core (no homeassistant imports)
   ebusd_http.py client.py                     READ path (HTTP GET only, never references writes)
   ebusd_tcp.py commands.py                    the ONLY write route (TCP `write` line)
+  runtime.py                                  read client / command executor factories
   coordinator.py entity.py sensor.py binary_sensor.py select.py
   config_flow.py diagnostics.py __init__.py   Home Assistant layer
   brand/ strings.json translations/{en,hu}.json
@@ -105,7 +106,8 @@ offer them in one line, never try to start them yourself. If the user started th
    `mattpocock-skills:tdd`, red-green slice by slice. For the shape of a new module use
    `mattpocock-skills:codebase-design`. For debugging `mattpocock-skills:diagnosing-bugs`.
 6. **Before committing:** `mattpocock-skills:code-review` on the diff (Standards + Spec). Fix what it
-   finds, then run the quality gates and commit. Write the PR description with `mattpocock-skills:pr`.
+   finds, then run the quality gates and commit. **Before opening a PR:** the security review (see
+   Quality gates). Write the PR description with `mattpocock-skills:pr`.
 7. **Retrospective:** at the end offer `/retro`, especially if the work went sideways.
 
 You are done when the report lists which skill was used in which step, and gives half a sentence for
@@ -113,8 +115,8 @@ each skipped step on why it was skipped.
 
 ## Working on it
 
-- Adding a value: add a `Message` to `catalog.py` (read-only unless a hardware-approved write test
-  exists), the matching line in the ebusd CSV, an entity description, en + hu strings and a
+- Adding a value: add a `Message` to `catalog.py` (read-only unless the maintainer asked for it
+  as a control; `fan_stage` is the only one), the matching line in the ebusd CSV, an entity description, en + hu strings and a
   `FakeEbusd` entry in the tests. Unique ID is `wolf_cwl_<key>`.
 - Keep `strings.json` and `translations/en.json` identical; every key needs a Hungarian translation.
 - Update `README.md` and docstrings in the same change as the behaviour.
@@ -130,6 +132,10 @@ ruff check . && ruff format --check .
 mypy            # strict, custom_components only
 ```
 
+**Security review before opening a PR**, locally: in Claude Code the `security-review` skill
+(`/security-review`) on the branch's changes against `main`. Fix real findings before opening the
+PR and mention the result in its description. Later pushes to an open PR need no new review.
+
 CI also runs hassfest and HACS validation (the manifest must not list requirements that Home
 Assistant itself provides, e.g. `aiohttp`). Tests use `FakeEbusd`; real sleeps stay below 0.5 s.
 
@@ -143,6 +149,8 @@ Assistant itself provides, e.g. `aiohttp`). Tests use `FakeEbusd`; real sleeps s
 - Any hardware write needs separate human approval and a recovery plan (one message, observe the
   unit for a reboot, restore). `tests/hardware/` (opt-in, `WOLF_CWL_HW_HOST`, writes also need
   `WOLF_CWL_HW_WRITE_OK=1`) is the place for such tests, never CI.
+- A writable catalog message is offered only with write mode on. Before the maintainer turns write
+  mode on for real, the write needs a hardware-approved test (pattern above).
 - Validated so far: ebusd receives the bus passively (signal acquired, three masters). No CWL message
   is decoded yet, so every catalog entry is **unverified** and no write is verified.
 
@@ -167,9 +175,9 @@ commit message (English, with the attribution lines). Merging requires these che
 `pytest`, `ruff + mypy`, `hassfest`, `HACS validation`. Renaming a workflow job means updating the
 ruleset's required checks in the same change, or every PR waits for a check that never runs.
 
-GitHub Actions are pinned to commit SHAs (Dependabot keeps them current). Pull requests from this
-repository also get an automated Claude security review (`security-review.yml`, needs the
-`CLAUDE_API_KEY` secret).
+GitHub Actions are pinned to commit SHAs (Dependabot keeps them current). There is no security
+review in CI (it would need an API key secret): run it locally before opening a PR (see Quality
+gates).
 
 Releases (HACS installs from GitHub releases): after the merge, with CI, Hassfest and HACS
 validation green on `main`, create a GitHub release `v<version>` (tag on the squash commit, not a

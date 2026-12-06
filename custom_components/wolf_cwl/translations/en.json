@@ -1,0 +1,110 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Connect to ebusd",
+        "description": "Address of the ebusd daemon that decodes the Wolf CWL's eBUS. Setup only reads ebusd's HTTP API; nothing is sent to the bus.",
+        "data": {
+          "name": "Name",
+          "host": "ebusd host",
+          "http_port": "ebusd HTTP port",
+          "tcp_port": "ebusd command (TCP) port"
+        }
+      },
+      "reconfigure": {
+        "title": "Change the ebusd address",
+        "data": {
+          "host": "ebusd host",
+          "http_port": "ebusd HTTP port",
+          "tcp_port": "ebusd command (TCP) port"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Cannot reach ebusd's HTTP port.",
+      "not_ebusd": "The address answered, but not like ebusd's HTTP API (check --httpport).",
+      "unknown": "Unexpected error."
+    },
+    "abort": {
+      "already_configured": "The Wolf CWL is already configured.",
+      "single_instance_allowed": "Only one Wolf CWL can be configured.",
+      "reconfigure_successful": "Reconfiguration successful."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Polling and fan control",
+        "description": "Polling only reads ebusd's cache and causes no bus traffic. Writing is off by default. When enabled, a Fan stage control appears; each change is sent once to ebusd, which must not run with --readonly. Writing is not yet verified on hardware.",
+        "data": {
+          "poll_interval": "Poll interval (s)",
+          "write_enabled": "Enable fan stage control (off by default)"
+        }
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "outdoor_air_temperature": {
+        "name": "Outdoor air temperature"
+      },
+      "supply_air_temperature": {
+        "name": "Supply air temperature"
+      },
+      "extract_air_temperature": {
+        "name": "Extract air temperature"
+      },
+      "exhaust_air_temperature": {
+        "name": "Exhaust air temperature"
+      },
+      "extract_air_humidity": {
+        "name": "Extract air humidity"
+      },
+      "supply_fan_speed": {
+        "name": "Supply fan speed"
+      },
+      "exhaust_fan_speed": {
+        "name": "Exhaust fan speed"
+      },
+      "air_flow": {
+        "name": "Air flow"
+      },
+      "fan_stage": {
+        "name": "Fan stage",
+        "state": {
+          "0": "Humidity protection",
+          "1": "Reduced",
+          "2": "Nominal",
+          "3": "Intensive"
+        }
+      }
+    },
+    "binary_sensor": {
+      "bypass_open": {
+        "name": "Bypass"
+      }
+    },
+    "select": {
+      "fan_stage": {
+        "name": "Fan stage",
+        "state": {
+          "0": "Humidity protection",
+          "1": "Reduced",
+          "2": "Nominal",
+          "3": "Intensive"
+        }
+      }
+    }
+  },
+  "exceptions": {
+    "command_rejected": {
+      "message": "Command refused before sending: {reason}"
+    },
+    "command_refused": {
+      "message": "ebusd refused the command: {reason}"
+    },
+    "command_failed": {
+      "message": "Could not send the command to ebusd: {reason}"
+    }
+  }
+}
