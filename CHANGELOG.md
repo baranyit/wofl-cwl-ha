@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.3.0 (unreleased, beta)
+
+Extract air humidity removed (breaking: the `extract_air_humidity` entity goes away; remove it by
+hand). Our CWL has no humidity sensor: read once on the live unit, `40 22` ID `21` (humidity boost
+state) answers 2 = sensor not active, and ID `20` reads 0.0, so a 0 % value would be a guess. The CSV
+polls nine messages (each about every 90 s). The read phase ran on the live unit: every remaining
+value reads back plausibly.
+
 ## 0.2.0 (unreleased, beta)
 
 The real ebusd CSV for the CWL (a rebranded Brink Renovent Excellent): ten `40 22` reads that ebusd

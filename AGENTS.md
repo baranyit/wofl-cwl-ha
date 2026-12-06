@@ -19,7 +19,7 @@ CWL-400 ── eBUS ── esp-ebus adapter (WiFi) ── ebusd (Proxmox LXC) �
                                               TCP  :8888 (write, opt-in)
 ```
 
-It shows temperatures, humidity, fan speeds, air flows, bypass state, the filter warning and the
+It shows temperatures, fan speeds, air flows, bypass state, the filter warning and the
 fan stage. A fan stage control exists in the code but nothing is writable until a write passes a
 hardware test. ebusd does the bus work (arbitration, polling and decoding with our CSV, raw logging);
 the integration only reads ebusd's cache and, if the user enabled it, sends a `write` command.
@@ -79,7 +79,7 @@ references and no bus-querying HTTP parameters; only `ebusd_tcp.py` opens a TCP 
 | panel | the factory Wolf control panel on the bus (master 0x30) | — |
 | outdoor air (Außenluft) | fresh air entering the unit | `outdoor_air_temperature` |
 | supply air (Zuluft) | air blown into the rooms (no temperature sensor) | `supply_air_flow`, `supply_fan_speed` |
-| extract air (Abluft) | air taken from the rooms | `extract_air_temperature`, `extract_air_humidity`, `extract_air_flow` |
+| extract air (Abluft) | air taken from the rooms | `extract_air_temperature`, `extract_air_flow` |
 | exhaust air (Fortluft) | air leaving the building (no temperature sensor) | `exhaust_fan_speed` |
 | fan stage (Lüftungsstufe) | 0 = humidity protection, 1 = reduced, 2 = nominal, 3 = intensive | `fan_stage` |
 | bypass | summer bypass flap around the heat exchanger; state initializing … calibrating | `bypass_state` |
@@ -157,9 +157,9 @@ Assistant itself provides, e.g. `aiohttp`). Tests use `FakeEbusd`; real sleeps s
   `WOLF_CWL_HW_WRITE_OK=1`) is the place for such tests, never CI.
 - A writable catalog message is offered only with write mode on. Before the maintainer turns write
   mode on for real, the write needs a hardware-approved test (pattern above).
-- Validated so far: ebusd receives the bus passively (signal acquired, three masters) and sees the
-  panel's fan stage reads (`40 22` ID `01`). The CSV layout comes from the Brink/ENCON definitions; the polled
-  values are **unverified** until the read phase shows them, and no write is verified.
+- Validated so far: ebusd receives the bus (four masters with ebusd at 0x31) and, in the read phase
+  (2026-12-06), every polled CSV message reads back plausibly. Our unit has no humidity sensor. No
+  write is verified.
 
 ## Git, versioning and releases
 

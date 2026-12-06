@@ -6,13 +6,13 @@
 # john30/ebusd-configuration src/encon, the Brink name is in the comment column). Base types only,
 # no templates, so this file works on its own in ebusd's --configpath.
 # Type r1: ebusd polls the message itself (one message per --pollinterval). No w lines: nothing is
-# written until a fan stage write passes a hardware-approved test.
+# written until a fan stage write passes a hardware-approved test. No humidity: our unit has no RH
+# sensor (ID 21 humidity boost state = 2, sensor not active; ID 20 reads 0.0).
 #
 # type (r[1-9];w;u),circuit,name,[comment],[QQ],ZZ,PBSB,[ID],field1,part (m/s),datatypes/templates,divider/values,unit,comment
 r1,cwl,FanStage,Brink FanMode,,7c,4022,01,,,UIR,,,0 humidity protection 1 reduced 2 nominal 3 intensive
 r1,cwl,ExtractAirTemp,Brink InsideTemperature,,7c,4022,07,,,SIR,10,°C,
 r1,cwl,OutdoorAirTemp,Brink OutsideTemperature,,7c,4022,08,,,SIR,10,°C,
-r1,cwl,ExtractAirHumidity,Brink RelativeHumidity,,7c,4022,20,,,SIR,10,%,
 r1,cwl,SupplyFanSpeed,Brink InletFanSpeed,,7c,4022,02,,,UIR,,rpm,
 r1,cwl,ExhaustFanSpeed,Brink ExhaustFanSpeed,,7c,4022,03,,,UIR,,rpm,
 r1,cwl,SupplyAirFlow,Brink InletFlow,,7c,4022,0b,,,UIR,,m³/h,

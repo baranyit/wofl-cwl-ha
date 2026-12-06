@@ -16,7 +16,7 @@ def test_all_catalog_values_are_read() -> None:
     assert set(snapshot.readings) == {m.key for m in MESSAGES}
     assert snapshot.known == {m.key for m in MESSAGES}
     assert snapshot.readings["outdoor_air_temperature"].value == 3.5
-    assert snapshot.readings["extract_air_humidity"].value == 48.0
+    assert snapshot.readings["extract_air_temperature"].value == 22.1
     assert snapshot.readings["bypass_state"].value == "closed"
     assert snapshot.readings["filter_dirty"].value is False
     assert snapshot.readings["fan_stage"].value == "2"

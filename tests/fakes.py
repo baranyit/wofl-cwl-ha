@@ -13,7 +13,6 @@ NOW = 1_800_000_000  # a fixed unix time used as "now" in tests
 DEFAULT_VALUES: dict[str, Any] = {
     "OutdoorAirTemp": 3.5,
     "ExtractAirTemp": 22.1,
-    "ExtractAirHumidity": 48,
     "SupplyFanSpeed": 1450,
     "ExhaustFanSpeed": 1480,
     "SupplyAirFlow": 180,

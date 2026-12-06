@@ -26,7 +26,7 @@ async def _setup(hass: HomeAssistant, entry: MockConfigEntry) -> None:
 async def test_entities_and_values(hass: HomeAssistant, ebusd: FakeEbusd) -> None:
     await _setup(hass, make_entry())
     assert hass.states.get("sensor.wolf_cwl_outdoor_air_temperature").state == "3.5"
-    assert hass.states.get("sensor.wolf_cwl_extract_air_humidity").state == "48.0"
+    assert hass.states.get("sensor.wolf_cwl_extract_air_humidity") is None  # no RH sensor
     assert hass.states.get("sensor.wolf_cwl_supply_air_flow").state == "180.0"
     assert hass.states.get("sensor.wolf_cwl_extract_air_flow").state == "175.0"
     assert hass.states.get("sensor.wolf_cwl_fan_stage").state == "2"
