@@ -1,15 +1,22 @@
 # Changelog
 
+## 0.3.0 (unreleased, beta)
+
+Extract air humidity removed (breaking: the `extract_air_humidity` entity goes away; remove it by
+hand). Our CWL has no humidity sensor: read once on the live unit, `40 22` ID `21` (humidity boost
+state) answers 2 = sensor not active, and ID `20` reads 0.0, so a 0 % value would be a guess. The CSV
+polls nine messages (each about every 90 s). The read phase ran on the live unit: every remaining
+value reads back plausibly.
+
 ## 0.2.0 (unreleased, beta)
 
-The real ebusd CSV for the CWL (a rebranded Brink Renovent Excellent): nine `40 22` reads that ebusd
+The real ebusd CSV for the CWL (a rebranded Brink Renovent Excellent): ten `40 22` reads that ebusd
 polls itself (`r1`), no write messages. Breaking catalog changes, matching what the unit has:
-supply- and exhaust-air temperature and extract air humidity removed (no such sensors on the unit);
-the single air flow replaced by supply and extract air flow; the bypass binary sensor replaced by a
-bypass state sensor (`bypass_state`: initializing … calibrating); new filter binary sensor
-(`filter_dirty`). The fan stage is no longer writable until a write passes a hardware test, so no
-select is created even with write mode on. Every value now goes stale after 15 minutes. Remove the
-old entities by hand.
+supply- and exhaust-air temperature removed (no such sensors); the single air flow replaced by
+supply and extract air flow; the bypass binary sensor replaced by a bypass state sensor
+(`bypass_state`: initializing … calibrating); new filter binary sensor (`filter_dirty`). The fan
+stage is no longer writable until a write passes a hardware test, so no select is created even with
+write mode on. Every value now goes stale after 15 minutes. Remove the old entities by hand.
 
 ## 0.1.0 (unreleased, beta)
 

@@ -1,6 +1,6 @@
 [project]
 name = "wolf-cwl-ha"
-version = "0.2.0"
+version = "0.3.0"
 description = "Wolf CWL-400 Excellent ventilation Home Assistant integration (local eBUS via ebusd)"
 readme = "README.md"
 license = "MIT"

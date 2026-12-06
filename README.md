@@ -8,8 +8,8 @@
 [![Hassfest](https://github.com/baranyit/wofl-cwl-ha/actions/workflows/hassfest.yml/badge.svg)](https://github.com/baranyit/wofl-cwl-ha/actions/workflows/hassfest.yml)
 [![HACS validation](https://github.com/baranyit/wofl-cwl-ha/actions/workflows/hacs.yml/badge.svg)](https://github.com/baranyit/wofl-cwl-ha/actions/workflows/hacs.yml)
 
-Status: early beta (0.2.0, 2026-12-06). The ebusd CSV follows the Brink/ENCON message layout the CWL
-shares; the values are not yet verified on our unit, and nothing is writable yet.
+Status: early beta (0.3.0, 2026-12-06). The ebusd CSV follows the Brink/ENCON message layout the CWL
+shares, and every polled value reads back plausibly on our unit; nothing is writable yet.
 
 A custom integration for a Wolf CWL-400 Excellent heat recovery ventilation unit on eBUS. It talks to
 an [ebusd](https://github.com/john30/ebusd) daemon that polls the unit through an eBUS adapter.
