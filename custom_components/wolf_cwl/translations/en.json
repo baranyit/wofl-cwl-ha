@@ -35,7 +35,7 @@
     "step": {
       "init": {
         "title": "Polling and fan control",
-        "description": "Polling only reads ebusd's cache and causes no bus traffic. Writing is off by default. When enabled, a Fan stage control appears; each change is sent once to ebusd, which must not run with --readonly. Writing is not yet verified on hardware.",
+        "description": "Polling only reads ebusd's cache; ebusd itself polls the unit. Writing is off by default, and no value is writable yet: the Fan stage control appears only once a stage write is verified on hardware.",
         "data": {
           "poll_interval": "Poll interval (s)",
           "write_enabled": "Enable fan stage control (off by default)"
@@ -48,14 +48,8 @@
       "outdoor_air_temperature": {
         "name": "Outdoor air temperature"
       },
-      "supply_air_temperature": {
-        "name": "Supply air temperature"
-      },
       "extract_air_temperature": {
         "name": "Extract air temperature"
-      },
-      "exhaust_air_temperature": {
-        "name": "Exhaust air temperature"
       },
       "extract_air_humidity": {
         "name": "Extract air humidity"
@@ -66,8 +60,23 @@
       "exhaust_fan_speed": {
         "name": "Exhaust fan speed"
       },
-      "air_flow": {
-        "name": "Air flow"
+      "supply_air_flow": {
+        "name": "Supply air flow"
+      },
+      "extract_air_flow": {
+        "name": "Extract air flow"
+      },
+      "bypass_state": {
+        "name": "Bypass",
+        "state": {
+          "initializing": "Initializing",
+          "opening": "Opening",
+          "closing": "Closing",
+          "open": "Open",
+          "closed": "Closed",
+          "error": "Error",
+          "calibrating": "Calibrating"
+        }
       },
       "fan_stage": {
         "name": "Fan stage",
@@ -80,8 +89,8 @@
       }
     },
     "binary_sensor": {
-      "bypass_open": {
-        "name": "Bypass"
+      "filter_dirty": {
+        "name": "Filter"
       }
     },
     "select": {

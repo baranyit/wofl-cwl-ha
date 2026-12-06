@@ -17,16 +17,17 @@ def test_all_catalog_values_are_read() -> None:
     assert snapshot.known == {m.key for m in MESSAGES}
     assert snapshot.readings["outdoor_air_temperature"].value == 3.5
     assert snapshot.readings["extract_air_humidity"].value == 48.0
-    assert snapshot.readings["bypass_open"].value is False
+    assert snapshot.readings["bypass_state"].value == "closed"
+    assert snapshot.readings["filter_dirty"].value is False
     assert snapshot.readings["fan_stage"].value == "2"
     assert snapshot.status.signal is True and snapshot.status.version == "ebusd 26.1.26.1"
     assert not snapshot.stale and not snapshot.invalid
 
 
 def test_messages_missing_from_the_csv_are_not_known() -> None:
-    snapshot = parse_snapshot(payload({"AirFlow": message("AirFlow", 150)}), NOW)
-    assert snapshot.known == {"air_flow"}
-    assert set(snapshot.readings) == {"air_flow"}
+    snapshot = parse_snapshot(payload({"SupplyAirFlow": message("SupplyAirFlow", 150)}), NOW)
+    assert snapshot.known == {"supply_air_flow"}
+    assert set(snapshot.readings) == {"supply_air_flow"}
 
 
 def test_no_circuit_section_means_nothing_known() -> None:
@@ -35,31 +36,36 @@ def test_no_circuit_section_means_nothing_known() -> None:
 
 
 def test_defined_but_never_seen_is_known_without_value() -> None:
-    snapshot = parse_snapshot(payload({"AirFlow": message("AirFlow", None, lastup=0)}), NOW)
-    assert snapshot.known == {"air_flow"}
+    snapshot = parse_snapshot(
+        payload({"SupplyAirFlow": message("SupplyAirFlow", None, lastup=0)}), NOW
+    )
+    assert snapshot.known == {"supply_air_flow"}
     assert snapshot.readings == {}
 
 
 def test_old_values_are_stale_not_current() -> None:
     old = NOW - DEFAULT_MAX_AGE - 1
-    msgs = {"AirFlow": message("AirFlow", 150, lastup=old)}
+    msgs = {"SupplyAirFlow": message("SupplyAirFlow", 150, lastup=old)}
     snapshot = parse_snapshot(payload(msgs), NOW)
-    assert snapshot.stale == {"air_flow"}
-    assert "air_flow" not in snapshot.readings
+    assert snapshot.stale == {"supply_air_flow"}
+    assert "supply_air_flow" not in snapshot.readings
 
 
-def test_values_sent_only_on_change_never_go_stale() -> None:
-    msgs = {"FanStage": message("FanStage", 1, lastup=NOW - 86_400)}
-    assert parse_snapshot(payload(msgs), NOW).readings["fan_stage"].value == "1"
+def test_every_value_is_polled_so_every_value_can_go_stale() -> None:
+    assert {m.max_age for m in MESSAGES} == {DEFAULT_MAX_AGE}
+    msgs = {"FanStage": message("FanStage", 1, lastup=NOW - DEFAULT_MAX_AGE - 1)}
+    assert parse_snapshot(payload(msgs), NOW).stale == {"fan_stage"}
 
 
 @pytest.mark.parametrize(
     ("key", "raw"),
     [
-        ("air_flow", "-"),
-        ("air_flow", True),
-        ("air_flow", float("nan")),
-        ("bypass_open", "half"),
+        ("supply_air_flow", "-"),
+        ("supply_air_flow", True),
+        ("supply_air_flow", float("nan")),
+        ("bypass_state", "half"),
+        ("bypass_state", 3),
+        ("filter_dirty", "maybe"),
         ("fan_stage", 4),
         ("fan_stage", 2.5),
         ("fan_stage", True),
@@ -75,14 +81,14 @@ def test_invalid_value_is_reported_and_left_out() -> None:
     assert "fan_stage" in snapshot.invalid and "fan_stage" not in snapshot.readings
 
 
-@pytest.mark.parametrize(("raw", "expected"), [(1, True), ("on", True), ("closed", False)])
+@pytest.mark.parametrize(("raw", "expected"), [("yes", True), (1, True), ("no", False)])
 def test_boolean_spellings(raw: object, expected: bool) -> None:
-    assert convert(MESSAGE_BY_KEY["bypass_open"], raw) is expected
+    assert convert(MESSAGE_BY_KEY["filter_dirty"], raw) is expected
 
 
 def test_first_field_is_used_when_the_catalog_names_none() -> None:
-    msgs = {"AirFlow": message("AirFlow", 99, field="flow")}
-    assert parse_snapshot(payload(msgs), NOW).readings["air_flow"].value == 99.0
+    msgs = {"SupplyAirFlow": message("SupplyAirFlow", 99, field="flow")}
+    assert parse_snapshot(payload(msgs), NOW).readings["supply_air_flow"].value == 99.0
 
 
 def test_signal_absent_is_unknown() -> None:

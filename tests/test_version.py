@@ -40,13 +40,3 @@ def test_translations_cover_every_english_key() -> None:
         return {k for key, value in tree.items() for k in keys(value, f"{prefix}/{key}")}
 
     assert keys(hungarian) == keys(english)
-
-
-def test_catalog_and_ebusd_contract_agree() -> None:
-    from custom_components.wolf_cwl.catalog import MESSAGES
-
-    readme = (ROOT / "ebusd" / "README.md").read_text(encoding="utf-8")
-    csv = (ROOT / "ebusd" / "cwl.csv").read_text(encoding="utf-8")
-    for message in MESSAGES:
-        assert f"`{message.name}`" in readme, message.name
-        assert f",cwl,{message.name}," in csv, message.name

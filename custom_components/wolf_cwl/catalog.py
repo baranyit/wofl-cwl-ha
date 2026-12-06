@@ -5,13 +5,12 @@ names the ebusd **circuit** (``CIRCUIT``) and **message name** that the CSV must
 integration reads the decoded value from ebusd's HTTP ``/data/<circuit>`` cache by that name.
 Renaming either side is a breaking change done in one commit.
 
-Status (2026-12): no CWL message is decoded yet. The names are the planned contract; which bus
-frame carries which value is still being worked out from passive logs (see ``ebusd/README.md``).
-Every entry is therefore **unverified** and the only writable message, ``fan_stage``, has no
-hardware-approved write test yet (write mode stays off by default).
-
-CSV rule: values the integration reads must be defined as messages ebusd lists without the
-``write`` query parameter (types ``r``/``u``, passive or not), never as ``w``-only messages.
+The CWL is a rebranded Brink Renovent Excellent: every value is read with ``40 22`` and a one-byte
+ID (``docs/research/wolf-cwl-ebus.md``). The panel only reads the fan stage, so ebusd polls every
+message itself (CSV type ``r1``); the integration still only reads ebusd's cache. The CWL has no
+supply- or exhaust-air temperature sensor. Status (2026-12): the layout comes from the official
+ENCON/Brink definitions and other Wolf users' logs, not yet from our unit, and nothing is writable
+until a fan stage write passes a hardware-approved test.
 """
 
 from __future__ import annotations
@@ -22,8 +21,8 @@ from typing import Final
 
 CIRCUIT: Final = "cwl"
 
-# Default age after which a value seen on the bus is no longer shown as current. The CWL and its
-# panel repeat their frames every few seconds, so 15 minutes of silence means something is wrong.
+# Age after which a value is no longer shown as current. ebusd polls each message about every
+# 100 s (10 messages, ``--pollinterval=10``), so 15 minutes of silence means something is wrong.
 DEFAULT_MAX_AGE: Final = 900
 
 
@@ -46,24 +45,35 @@ class Message:
     """Closed value set of an ``ENUM`` message, as strings."""
     writable: bool = False
     """Only a writable message can be sent to ebusd, and only with write mode on."""
-    max_age: int | None = DEFAULT_MAX_AGE
-    """Seconds after which a value is stale; ``None`` for values sent only on change."""
+    max_age: int = DEFAULT_MAX_AGE
+    """Seconds after which a value is stale."""
 
 
 FAN_STAGES: Final = ("0", "1", "2", "3")
 """0 = humidity protection, 1 = reduced, 2 = nominal, 3 = intensive ventilation."""
 
+BYPASS_STATES: Final = (
+    "initializing",
+    "opening",
+    "closing",
+    "open",
+    "closed",
+    "error",
+    "calibrating",
+)
+"""Summer bypass flap, as the CWL reports it (``40 22`` ID ``0e``)."""
+
 MESSAGES: Final[tuple[Message, ...]] = (
     Message("outdoor_air_temperature", "OutdoorAirTemp", Kind.NUMBER),
-    Message("supply_air_temperature", "SupplyAirTemp", Kind.NUMBER),
     Message("extract_air_temperature", "ExtractAirTemp", Kind.NUMBER),
-    Message("exhaust_air_temperature", "ExhaustAirTemp", Kind.NUMBER),
     Message("extract_air_humidity", "ExtractAirHumidity", Kind.NUMBER),
     Message("supply_fan_speed", "SupplyFanSpeed", Kind.NUMBER),
     Message("exhaust_fan_speed", "ExhaustFanSpeed", Kind.NUMBER),
-    Message("air_flow", "AirFlow", Kind.NUMBER),
-    Message("bypass_open", "BypassState", Kind.BOOLEAN, max_age=None),
-    Message("fan_stage", "FanStage", Kind.ENUM, options=FAN_STAGES, writable=True, max_age=None),
+    Message("supply_air_flow", "SupplyAirFlow", Kind.NUMBER),
+    Message("extract_air_flow", "ExtractAirFlow", Kind.NUMBER),
+    Message("bypass_state", "BypassState", Kind.ENUM, options=BYPASS_STATES),
+    Message("filter_dirty", "FilterDirty", Kind.BOOLEAN),
+    Message("fan_stage", "FanStage", Kind.ENUM, options=FAN_STAGES),
 )
 
 MESSAGE_BY_KEY: Final = {message.key: message for message in MESSAGES}

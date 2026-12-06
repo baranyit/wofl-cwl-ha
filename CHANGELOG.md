@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.2.0 (unreleased, beta)
+
+The real ebusd CSV for the CWL (a rebranded Brink Renovent Excellent): ten `40 22` reads that ebusd
+polls itself (`r1`), no write messages. Breaking catalog changes, matching what the unit has:
+supply- and exhaust-air temperature removed (no such sensors); the single air flow replaced by
+supply and extract air flow; the bypass binary sensor replaced by a bypass state sensor
+(`bypass_state`: initializing … calibrating); new filter binary sensor (`filter_dirty`). The fan
+stage is no longer writable until a write passes a hardware test, so no select is created even with
+write mode on. Every value now goes stale after 15 minutes. Remove the old entities by hand.
+
 ## 0.1.0 (unreleased, beta)
 
 First version. Reads the Wolf CWL-400 Excellent through ebusd's HTTP cache (no bus traffic):

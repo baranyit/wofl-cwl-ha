@@ -1,4 +1,4 @@
-"""Read-only binary sensors: the summer bypass flap."""
+"""Read-only binary sensors: the filter change warning."""
 
 from __future__ import annotations
 
@@ -14,7 +14,7 @@ from . import WolfCwlConfigEntry
 from .entity import WolfCwlEntity, known_keys
 
 DESCRIPTIONS: tuple[BinarySensorEntityDescription, ...] = (
-    BinarySensorEntityDescription(key="bypass_open", device_class=BinarySensorDeviceClass.OPENING),
+    BinarySensorEntityDescription(key="filter_dirty", device_class=BinarySensorDeviceClass.PROBLEM),
 )
 
 

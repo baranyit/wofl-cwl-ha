@@ -19,19 +19,22 @@ CWL-400 ── eBUS ── esp-ebus adapter (WiFi) ── ebusd (Proxmox LXC) �
                                               TCP  :8888 (write, opt-in)
 ```
 
-It shows temperatures, humidity, fan speeds, air flow and bypass state, and offers one opt-in control:
-the **fan stage**. ebusd does the bus work (arbitration, decoding with our CSV, raw logging); the
-integration only reads ebusd's cache and, if the user enabled it, sends a `write` command.
+It shows temperatures, humidity, fan speeds, air flows, bypass state, the filter warning and the
+fan stage. A fan stage control exists in the code but nothing is writable until a write passes a
+hardware test. ebusd does the bus work (arbitration, polling and decoding with our CSV, raw logging);
+the integration only reads ebusd's cache and, if the user enabled it, sends a `write` command.
 
 The unit has a history of **rebooting when the bus was disturbed** (adapter powered from the bus,
 active scanning, address clash with the factory panel). The bus is therefore treated as **fragile**:
-reads cause zero bus traffic and nothing is ever written unless a user asked.
+the integration's reads cause zero bus traffic, ebusd polls only the CSV's messages slowly, and
+nothing is ever written unless a user asked.
 
 ## Invariants (a change that breaks one is rejected even if tests pass)
 
 1. **Reads cause no bus traffic.** The read path only calls ebusd's HTTP `GET /data/<circuit>` and
    never passes `required`, `poll`, `maxage` or any other parameter that makes ebusd query the bus.
-   Values come from what ebusd saw passively. `tests/test_architecture.py` enforces it.
+   Values come from ebusd's cache: what it saw on the bus or polled itself for the CSV's `r1`
+   messages. `tests/test_architecture.py` enforces it.
 2. **No automatic writes.** Setup, polling, reload, diagnostics and unload send nothing over TCP.
    The TCP port is used only for a `write` command a user asked for (the fan stage select).
    The integration never sends `read`, `scan`, `grab` or any other ebusd command.
@@ -75,16 +78,19 @@ references and no bus-querying HTTP parameters; only `ebusd_tcp.py` opens a TCP 
 | CWL | the Wolf ventilation unit (eBUS slave 0x7C, master 0x77) | device |
 | panel | the factory Wolf control panel on the bus (master 0x30) | — |
 | outdoor air (Außenluft) | fresh air entering the unit | `outdoor_air_temperature` |
-| supply air (Zuluft) | air blown into the rooms | `supply_air_temperature` |
-| extract air (Abluft) | air taken from the rooms | `extract_air_temperature`, `extract_air_humidity` |
-| exhaust air (Fortluft) | air leaving the building | `exhaust_air_temperature` |
+| supply air (Zuluft) | air blown into the rooms (no temperature sensor) | `supply_air_flow`, `supply_fan_speed` |
+| extract air (Abluft) | air taken from the rooms | `extract_air_temperature`, `extract_air_humidity`, `extract_air_flow` |
+| exhaust air (Fortluft) | air leaving the building (no temperature sensor) | `exhaust_fan_speed` |
 | fan stage (Lüftungsstufe) | 0 = humidity protection, 1 = reduced, 2 = nominal, 3 = intensive | `fan_stage` |
-| bypass | summer bypass flap around the heat exchanger | `bypass_open` |
+| bypass | summer bypass flap around the heat exchanger; state initializing … calibrating | `bypass_state` |
+| filter warning | the CWL reports the filter as dirty | `filter_dirty` |
 | passive phase | ebusd runs `--readonly` on the adapter's listen-only port; nothing can be written | — |
+| read phase | ebusd polls the CSV's `r1` messages (own address 0x31, enhanced port); no `w` messages | — |
+| write phase | after a hardware-approved write test: the CSV gets a `w` line and the catalog message `writable=True` | `writable` |
 | circuit | ebusd's name for one device's message set; ours is `cwl` | `CIRCUIT` |
 
 Bus masters seen so far: **0x30, 0x77, 0xF1**. ebusd must never use one of them as its own address
-(`-a`); `0x71` is the candidate for the write phase.
+(`-a`); ebusd uses `0x31` from the read phase on.
 
 ## Workflow: feature requests (mattpocock main flow)
 
@@ -116,7 +122,7 @@ each skipped step on why it was skipped.
 ## Working on it
 
 - Adding a value: add a `Message` to `catalog.py` (read-only unless the maintainer asked for it
-  as a control; `fan_stage` is the only one), the matching line in the ebusd CSV, an entity description, en + hu strings and a
+  as a control; `fan_stage` becomes the first once a write is verified), the matching line in the ebusd CSV, an entity description, en + hu strings and a
   `FakeEbusd` entry in the tests. Unique ID is `wolf_cwl_<key>`.
 - Keep `strings.json` and `translations/en.json` identical; every key needs a Hungarian translation.
 - Update `README.md` and docstrings in the same change as the behaviour.
@@ -151,8 +157,9 @@ Assistant itself provides, e.g. `aiohttp`). Tests use `FakeEbusd`; real sleeps s
   `WOLF_CWL_HW_WRITE_OK=1`) is the place for such tests, never CI.
 - A writable catalog message is offered only with write mode on. Before the maintainer turns write
   mode on for real, the write needs a hardware-approved test (pattern above).
-- Validated so far: ebusd receives the bus passively (signal acquired, three masters). No CWL message
-  is decoded yet, so every catalog entry is **unverified** and no write is verified.
+- Validated so far: ebusd receives the bus passively (signal acquired, three masters) and sees the
+  panel's fan stage reads (`40 22` ID `01`). The CSV layout comes from the Brink/ENCON definitions; the polled
+  values are **unverified** until the read phase shows them, and no write is verified.
 
 ## Git, versioning and releases
 

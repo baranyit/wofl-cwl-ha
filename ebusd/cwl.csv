@@ -1,18 +1,21 @@
-# Wolf CWL-400 Excellent – ebusd message definitions (circuit "cwl"). DRAFT: nothing decoded yet.
+# Wolf CWL-400 Excellent – ebusd message definitions (circuit "cwl").
 # Message names must match custom_components/wolf_cwl/catalog.py (see README.md in this folder).
 # Format: https://github.com/john30/ebusd/wiki/4.1.-Message-definition
+# Layout: the CWL is a rebranded Brink Renovent Excellent; every value is read with 40 22, NN=01 and
+# a one-byte ID, the reply is 2 bytes big-endian (docs/research/wolf-cwl-ebus.md, source
+# john30/ebusd-configuration src/encon, the Brink name is in the comment column). Base types only,
+# no templates, so this file works on its own in ebusd's --configpath.
+# Type r1: ebusd polls the message itself (one message per --pollinterval). No w lines: nothing is
+# written until a fan stage write passes a hardware-approved test.
 #
 # type (r[1-9];w;u),circuit,name,[comment],[QQ],ZZ,PBSB,[ID],field1,part (m/s),datatypes/templates,divider/values,unit,comment
-#
-# Planned (fill in ZZ/PBSB/ID and field types once the passive logs are decoded):
-# u,cwl,OutdoorAirTemp,,,7c,40??,,temp,s,D2C,,°C,
-# u,cwl,SupplyAirTemp,,,7c,40??,,temp,s,D2C,,°C,
-# u,cwl,ExtractAirTemp,,,7c,40??,,temp,s,D2C,,°C,
-# u,cwl,ExhaustAirTemp,,,7c,40??,,temp,s,D2C,,°C,
-# u,cwl,ExtractAirHumidity,,,7c,40??,,humidity,s,UCH,,%,
-# u,cwl,SupplyFanSpeed,,,7c,40??,,speed,s,UIN,,rpm,
-# u,cwl,ExhaustFanSpeed,,,7c,40??,,speed,s,UIN,,rpm,
-# u,cwl,AirFlow,,,7c,40??,,flow,s,UIN,,m³/h,
-# u,cwl,BypassState,,,7c,40??,,state,s,UCH,0=off;1=on,,
-# u,cwl,FanStage,,,7c,40??,,stage,s,UCH,,,
-# w,cwl,FanStage,,,7c,40??,,stage,m,UCH,,,
+r1,cwl,FanStage,Brink FanMode,,7c,4022,01,,,UIR,,,0 humidity protection 1 reduced 2 nominal 3 intensive
+r1,cwl,ExtractAirTemp,Brink InsideTemperature,,7c,4022,07,,,SIR,10,°C,
+r1,cwl,OutdoorAirTemp,Brink OutsideTemperature,,7c,4022,08,,,SIR,10,°C,
+r1,cwl,ExtractAirHumidity,Brink RelativeHumidity,,7c,4022,20,,,SIR,10,%,
+r1,cwl,SupplyFanSpeed,Brink InletFanSpeed,,7c,4022,02,,,UIR,,rpm,
+r1,cwl,ExhaustFanSpeed,Brink ExhaustFanSpeed,,7c,4022,03,,,UIR,,rpm,
+r1,cwl,SupplyAirFlow,Brink InletFlow,,7c,4022,0b,,,UIR,,m³/h,
+r1,cwl,ExtractAirFlow,Brink ExhaustFlow,,7c,4022,0c,,,UIR,,m³/h,
+r1,cwl,BypassState,Brink BypassStatus,,7c,4022,0e,,,UIR,0=initializing;1=opening;2=closing;3=open;4=closed;5=error;6=calibrating;255=error,,255 is a second error code in the Brink definitions
+r1,cwl,FilterDirty,Brink FilterStatus,,7c,4022,18,,,UIR,0=no;1=yes,,
