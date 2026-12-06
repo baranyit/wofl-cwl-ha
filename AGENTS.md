@@ -158,7 +158,7 @@ Assistant itself provides, e.g. `aiohttp`). Tests use `FakeEbusd`; real sleeps s
 - A writable catalog message is offered only with write mode on. Before the maintainer turns write
   mode on for real, the write needs a hardware-approved test (pattern above).
 - Validated so far: ebusd receives the bus (four masters with ebusd at 0x31) and, in the read phase
-  (2026-12-06), every polled CSV message reads back plausibly. The unit has no humidity sensor. No
+  (2026-12-06), every polled CSV message reads back plausibly. Our unit has no humidity sensor. No
   write is verified.
 
 ## Git, versioning and releases

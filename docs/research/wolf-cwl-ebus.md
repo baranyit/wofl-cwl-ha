@@ -23,7 +23,7 @@ Request bytes are given as `PBSB NN DD`. The reply data is shown without its NN 
 | `4022 01 07` | Extract-air temp from the house (Brink "InsideTemperature") | SIR /10 °C. Frame `003c40220107 / 0200e4` = 22.8 °C | [S2] | F |
 | `4022 01 08` | Outdoor-air temp | SIR /10 °C. Frame `…0108 / 020045` = 6.9 °C | [S2] | F |
 | `4022 01 1a` | Optional extra temp sensor | SIR /10 °C | [S1][S4] | C |
-| `4022 01 20` | Relative humidity (needs the RH sensor, "Plus" model) | SIR /10 % in Brink files, UIR /10 in lukics' file | [S1][S2] | C |
+| `4022 01 20` | Relative humidity (needs the RH sensor, "Plus" model; **our unit has none**: reads 0.0, ID `21` = 2) | SIR /10 % in Brink files, UIR /10 in lukics' file | [S1][S2] | C |
 | `4022 01 21` | Humidity boost state | UIR enum | [S1] | C |
 | `4022 01 02` / `03` | Actual supply / extract fan speed | UIR rpm. 696 / 708 rpm in a decoded ebusd log | [S1][S2] | F (decoded, not hex) |
 | `4022 01 09` / `0a` | Supply / extract flow setpoint | UIR m³/h | [S1][S9] | F (decoded) |

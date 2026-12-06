@@ -24,7 +24,7 @@ CWL-400 ── eBUS ── eBUS adapter ── ebusd ──HTTP (read) / TCP (wr
 | Kind | Entities |
 |---|---|
 | Temperatures | outdoor air, extract air (the CWL has no supply- or exhaust-air sensor) |
-| Other metrics | supply and exhaust fan speed, supply and extract air flow (no humidity: the unit has no humidity sensor) |
+| Other metrics | supply and exhaust fan speed, supply and extract air flow (no humidity: our unit has no humidity sensor) |
 | States | bypass (initializing, opening, closing, open, closed, error, calibrating), fan stage (0 humidity protection, 1 reduced, 2 nominal, 3 intensive) |
 | Binary sensor | filter (on = dirty) |
 | Control | none yet: the **fan stage** select appears only once a stage write is verified on hardware |
@@ -56,7 +56,7 @@ ebusd loses the bus signal, every entity becomes unavailable.
 
 | What | Result |
 |---|---|
-| ebusd receives the CWL's bus passively | verified (three bus masters seen) |
+| ebusd on the bus | verified: passively (three masters), then polling as 0x31 (four masters) |
 | Fan stage read by the panel (`40 22` ID `01`) | seen passively |
 | Polled values (temperatures, fan speeds, flows, bypass, filter) | read from the unit, plausible (2026-12-06, read phase) |
 | Writing the fan stage | **not yet**: the panel re-sends its stage every minute; needs a hardware-approved test |

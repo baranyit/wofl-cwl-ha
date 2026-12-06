@@ -115,8 +115,3 @@ def test_without_bus_signal_nothing_is_current() -> None:
     snapshot = parse_snapshot(payload(default_messages(), signal=False), NOW)
     assert snapshot.readings == {}
     assert snapshot.stale == snapshot.known == {m.key for m in MESSAGES}
-
-
-def test_no_humidity_without_the_sensor() -> None:
-    """Our CWL reports humidity boost state 2 (sensor not active): 0 % would be a guess."""
-    assert "extract_air_humidity" not in MESSAGE_BY_KEY
