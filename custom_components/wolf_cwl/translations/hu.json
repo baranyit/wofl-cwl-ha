@@ -35,7 +35,7 @@
     "step": {
       "init": {
         "title": "Lekérdezés és ventilátorvezérlés",
-        "description": "A lekérdezés csak az ebusd gyorsítótárát olvassa, buszforgalmat nem okoz. Az írás alapból ki van kapcsolva. Bekapcsolva megjelenik a ventilációs fokozat vezérlője; minden változtatás egyszer megy ki az ebusd-nek, amely nem futhat --readonly módban. Az írás hardveren még nincs ellenőrizve.",
+        "description": "A lekérdezés csak az ebusd tárolt adatait olvassa; az egységet maga az ebusd kérdezi le. Az írás alapból ki van kapcsolva, és egyelőre nincs írható érték: a Ventilációs fokozat vezérlő csak akkor jelenik meg, ha a fokozat írását hardveren ellenőriztük.",
         "data": {
           "poll_interval": "Lekérdezési időköz (mp)",
           "write_enabled": "Ventilációs fokozat vezérlése (alapból ki)"
@@ -48,14 +48,8 @@
       "outdoor_air_temperature": {
         "name": "Külső levegő hőmérséklete"
       },
-      "supply_air_temperature": {
-        "name": "Befújt levegő hőmérséklete"
-      },
       "extract_air_temperature": {
         "name": "Elszívott levegő hőmérséklete"
-      },
-      "exhaust_air_temperature": {
-        "name": "Kidobott levegő hőmérséklete"
       },
       "extract_air_humidity": {
         "name": "Elszívott levegő páratartalma"
@@ -66,8 +60,23 @@
       "exhaust_fan_speed": {
         "name": "Elszívó ventilátor fordulatszáma"
       },
-      "air_flow": {
-        "name": "Légmennyiség"
+      "supply_air_flow": {
+        "name": "Befújt légmennyiség"
+      },
+      "extract_air_flow": {
+        "name": "Elszívott légmennyiség"
+      },
+      "bypass_state": {
+        "name": "Bypass",
+        "state": {
+          "initializing": "Inicializál",
+          "opening": "Nyit",
+          "closing": "Zár",
+          "open": "Nyitva",
+          "closed": "Zárva",
+          "error": "Hiba",
+          "calibrating": "Kalibrál"
+        }
       },
       "fan_stage": {
         "name": "Ventilációs fokozat",
@@ -80,8 +89,8 @@
       }
     },
     "binary_sensor": {
-      "bypass_open": {
-        "name": "Bypass"
+      "filter_dirty": {
+        "name": "Szűrő"
       }
     },
     "select": {

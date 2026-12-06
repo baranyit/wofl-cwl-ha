@@ -99,7 +99,7 @@ def parse_snapshot(
         lastup = entry.get("lastup")
         if not isinstance(lastup, int) or isinstance(lastup, bool) or lastup <= 0:
             continue  # defined in the CSV but not seen on the bus yet
-        if lost or (message.max_age is not None and now - lastup > message.max_age):
+        if lost or now - lastup > message.max_age:
             stale.add(message.key)
             continue
         try:

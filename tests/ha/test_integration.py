@@ -27,12 +27,16 @@ async def test_entities_and_values(hass: HomeAssistant, ebusd: FakeEbusd) -> Non
     await _setup(hass, make_entry())
     assert hass.states.get("sensor.wolf_cwl_outdoor_air_temperature").state == "3.5"
     assert hass.states.get("sensor.wolf_cwl_extract_air_humidity").state == "48.0"
-    assert hass.states.get("sensor.wolf_cwl_air_flow").state == "180.0"
+    assert hass.states.get("sensor.wolf_cwl_supply_air_flow").state == "180.0"
+    assert hass.states.get("sensor.wolf_cwl_extract_air_flow").state == "175.0"
     assert hass.states.get("sensor.wolf_cwl_fan_stage").state == "2"
-    assert hass.states.get("binary_sensor.wolf_cwl_bypass").state == "off"
+    assert hass.states.get("sensor.wolf_cwl_bypass").state == "closed"
+    assert hass.states.get("binary_sensor.wolf_cwl_filter").state == "off"
     registry = er.async_get(hass)
-    entity = registry.async_get("sensor.wolf_cwl_supply_air_temperature")
-    assert entity is not None and entity.unique_id == "wolf_cwl_supply_air_temperature"
+    entity = registry.async_get("sensor.wolf_cwl_extract_air_temperature")
+    assert entity is not None and entity.unique_id == "wolf_cwl_extract_air_temperature"
+    bypass = registry.async_get("sensor.wolf_cwl_bypass")
+    assert bypass is not None and bypass.unique_id == "wolf_cwl_bypass_state"
 
 
 async def test_reads_never_touch_the_bus(hass: HomeAssistant, ebusd: FakeEbusd) -> None:
@@ -51,21 +55,29 @@ async def test_no_select_without_write_mode(hass: HomeAssistant, ebusd: FakeEbus
     assert hass.states.get("select.wolf_cwl_fan_stage") is None
 
 
+async def test_no_select_in_the_read_phase_even_with_write_mode(
+    hass: HomeAssistant, ebusd: FakeEbusd
+) -> None:
+    await _setup(hass, make_entry(write_enabled=True))
+    assert hass.states.get("select.wolf_cwl_fan_stage") is None
+    assert ebusd.lines == []
+
+
 async def test_messages_missing_from_the_csv_get_no_entity(
     hass: HomeAssistant, ebusd: FakeEbusd
 ) -> None:
-    del ebusd.messages["AirFlow"]
+    del ebusd.messages["SupplyAirFlow"]
     await _setup(hass, make_entry())
-    assert hass.states.get("sensor.wolf_cwl_air_flow") is None
+    assert hass.states.get("sensor.wolf_cwl_supply_air_flow") is None
     assert hass.states.get("sensor.wolf_cwl_supply_fan_speed") is not None
 
 
 async def test_stale_value_is_unavailable(hass: HomeAssistant, ebusd: FakeEbusd) -> None:
-    ebusd.messages["SupplyAirTemp"] = message(
-        "SupplyAirTemp", 19.0, lastup=NOW - DEFAULT_MAX_AGE - 10
+    ebusd.messages["ExtractAirTemp"] = message(
+        "ExtractAirTemp", 21.0, lastup=NOW - DEFAULT_MAX_AGE - 10
     )
     await _setup(hass, make_entry())
-    assert hass.states.get("sensor.wolf_cwl_supply_air_temperature").state == STATE_UNAVAILABLE
+    assert hass.states.get("sensor.wolf_cwl_extract_air_temperature").state == STATE_UNAVAILABLE
 
 
 async def test_unreachable_ebusd_retries_setup(hass: HomeAssistant, ebusd: FakeEbusd) -> None:
@@ -76,6 +88,7 @@ async def test_unreachable_ebusd_retries_setup(hass: HomeAssistant, ebusd: FakeE
     assert entry.state is ConfigEntryState.SETUP_RETRY
 
 
+@pytest.mark.usefixtures("writable_fan_stage")
 async def test_fan_stage_write(hass: HomeAssistant, ebusd: FakeEbusd) -> None:
     await _setup(hass, make_entry(write_enabled=True))
     assert hass.states.get("select.wolf_cwl_fan_stage").state == "2"
@@ -90,6 +103,7 @@ async def test_fan_stage_write(hass: HomeAssistant, ebusd: FakeEbusd) -> None:
     assert hass.states.get("select.wolf_cwl_fan_stage").state == "3"
 
 
+@pytest.mark.usefixtures("writable_fan_stage")
 async def test_invalid_option_is_refused_without_io(hass: HomeAssistant, ebusd: FakeEbusd) -> None:
     await _setup(hass, make_entry(write_enabled=True))
     with pytest.raises(ServiceValidationError):
@@ -102,6 +116,7 @@ async def test_invalid_option_is_refused_without_io(hass: HomeAssistant, ebusd: 
     assert ebusd.lines == []
 
 
+@pytest.mark.usefixtures("writable_fan_stage")
 async def test_readonly_ebusd_refusal_is_shown(hass: HomeAssistant, ebusd: FakeEbusd) -> None:
     ebusd.answer = "ERR: read-only"
     await _setup(hass, make_entry(write_enabled=True))

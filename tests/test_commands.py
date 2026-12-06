@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
+
 import pytest
 
-from custom_components.wolf_cwl.catalog import MESSAGE_BY_KEY
+from custom_components.wolf_cwl.catalog import MESSAGE_BY_KEY, MESSAGES, Message
 from custom_components.wolf_cwl.commands import CommandExecutor, validate_command
 from custom_components.wolf_cwl.ebusd_tcp import check_write_answer, write_command
 from custom_components.wolf_cwl.errors import (
@@ -17,28 +19,29 @@ from custom_components.wolf_cwl.errors import (
 
 from .fakes import FakeEbusd
 
-STAGE = MESSAGE_BY_KEY["fan_stage"]
+# Nothing is writable in the catalog until the write phase; the write path is tested on a copy.
+STAGE = replace(MESSAGE_BY_KEY["fan_stage"], writable=True)
 
 
 @pytest.mark.parametrize(
-    ("key", "value", "enabled", "reason"),
+    ("message", "value", "enabled", "reason"),
     [
-        ("fan_stage", "2", False, RejectReason.WRITE_DISABLED),
-        ("air_flow", "2", True, RejectReason.NOT_WRITABLE),
-        ("bypass_open", "on", True, RejectReason.NOT_WRITABLE),
-        ("fan_stage", "4", True, RejectReason.INVALID_VALUE),
-        ("fan_stage", "2.0", True, RejectReason.INVALID_VALUE),
-        ("fan_stage", "", True, RejectReason.INVALID_VALUE),
+        (STAGE, "2", False, RejectReason.WRITE_DISABLED),
+        (MESSAGE_BY_KEY["fan_stage"], "2", True, RejectReason.NOT_WRITABLE),
+        (MESSAGE_BY_KEY["supply_air_flow"], "2", True, RejectReason.NOT_WRITABLE),
+        (STAGE, "4", True, RejectReason.INVALID_VALUE),
+        (STAGE, "2.0", True, RejectReason.INVALID_VALUE),
+        (STAGE, "", True, RejectReason.INVALID_VALUE),
     ],
 )
-def test_refusals(key: str, value: str, enabled: bool, reason: RejectReason) -> None:
+def test_refusals(message: Message, value: str, enabled: bool, reason: RejectReason) -> None:
     with pytest.raises(CommandRejectedError) as err:
-        validate_command(MESSAGE_BY_KEY[key], value, enabled)
+        validate_command(message, value, enabled)
     assert err.value.reason is reason
 
 
-def test_only_fan_stage_is_writable() -> None:
-    assert [m.key for m in MESSAGE_BY_KEY.values() if m.writable] == ["fan_stage"]
+def test_nothing_is_writable_in_the_read_phase() -> None:
+    assert [m.key for m in MESSAGES if m.writable] == []
 
 
 def test_command_line() -> None:

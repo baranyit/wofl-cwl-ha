@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Iterator
+from dataclasses import replace
 from typing import Any
 from unittest.mock import patch
 
@@ -10,6 +11,7 @@ import pytest
 from homeassistant.const import CONF_HOST, CONF_NAME
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
+from custom_components.wolf_cwl.catalog import MESSAGE_BY_KEY
 from custom_components.wolf_cwl.client import EbusdReadClient
 from custom_components.wolf_cwl.commands import CommandExecutor
 from custom_components.wolf_cwl.const import (
@@ -56,6 +58,13 @@ def ebusd() -> Iterator[FakeEbusd]:
         patch("custom_components.wolf_cwl.config_flow.build_read_client", read_client),
     ):
         yield fake
+
+
+@pytest.fixture
+def writable_fan_stage(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The write phase in a test: ``fan_stage`` writable, as it will be once a write is verified."""
+    stage = replace(MESSAGE_BY_KEY["fan_stage"], writable=True)
+    monkeypatch.setitem(MESSAGE_BY_KEY, "fan_stage", stage)
 
 
 def make_entry(**options: Any) -> MockConfigEntry:

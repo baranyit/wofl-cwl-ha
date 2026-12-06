@@ -9,17 +9,17 @@ from custom_components.wolf_cwl.errors import TransportError
 
 NOW = 1_800_000_000  # a fixed unix time used as "now" in tests
 
-# Catalog name → (raw value as ebusd would serialize it, field name).
+# Catalog name → raw value as ebusd serializes it with our CSV (value lists give names).
 DEFAULT_VALUES: dict[str, Any] = {
     "OutdoorAirTemp": 3.5,
-    "SupplyAirTemp": 19.2,
     "ExtractAirTemp": 22.1,
-    "ExhaustAirTemp": 6.4,
     "ExtractAirHumidity": 48,
     "SupplyFanSpeed": 1450,
     "ExhaustFanSpeed": 1480,
-    "AirFlow": 180,
-    "BypassState": "off",
+    "SupplyAirFlow": 180,
+    "ExtractAirFlow": 175,
+    "BypassState": "closed",
+    "FilterDirty": "no",
     "FanStage": 2,
 }
 
@@ -27,7 +27,7 @@ DEFAULT_VALUES: dict[str, Any] = {
 def message(name: str, value: Any, lastup: int = NOW - 5, field: str = "value") -> dict[str, Any]:
     return {
         "name": name,
-        "passive": True,
+        "passive": False,  # polled by ebusd (CSV type r1)
         "write": False,
         "lastup": lastup,
         "zz": "7c",

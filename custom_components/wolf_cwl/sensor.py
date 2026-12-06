@@ -1,4 +1,4 @@
-"""Read-only sensors: temperatures, humidity, fan speeds, air flow and the fan stage."""
+"""Read-only sensors: temperatures, humidity, fan speeds, air flows, bypass and fan stage."""
 
 from __future__ import annotations
 
@@ -18,7 +18,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from . import WolfCwlConfigEntry
-from .catalog import FAN_STAGES
+from .catalog import BYPASS_STATES, FAN_STAGES
 from .entity import WolfCwlEntity, known_keys
 
 
@@ -41,11 +41,19 @@ def _fan_speed(key: str) -> SensorEntityDescription:
     )
 
 
+def _air_flow(key: str) -> SensorEntityDescription:
+    return SensorEntityDescription(
+        key=key,
+        device_class=SensorDeviceClass.VOLUME_FLOW_RATE,
+        native_unit_of_measurement=UnitOfVolumeFlowRate.CUBIC_METERS_PER_HOUR,
+        state_class=SensorStateClass.MEASUREMENT,
+        suggested_display_precision=0,
+    )
+
+
 DESCRIPTIONS: tuple[SensorEntityDescription, ...] = (
     _temperature("outdoor_air_temperature"),
-    _temperature("supply_air_temperature"),
     _temperature("extract_air_temperature"),
-    _temperature("exhaust_air_temperature"),
     SensorEntityDescription(
         key="extract_air_humidity",
         device_class=SensorDeviceClass.HUMIDITY,
@@ -55,12 +63,10 @@ DESCRIPTIONS: tuple[SensorEntityDescription, ...] = (
     ),
     _fan_speed("supply_fan_speed"),
     _fan_speed("exhaust_fan_speed"),
+    _air_flow("supply_air_flow"),
+    _air_flow("extract_air_flow"),
     SensorEntityDescription(
-        key="air_flow",
-        device_class=SensorDeviceClass.VOLUME_FLOW_RATE,
-        native_unit_of_measurement=UnitOfVolumeFlowRate.CUBIC_METERS_PER_HOUR,
-        state_class=SensorStateClass.MEASUREMENT,
-        suggested_display_precision=0,
+        key="bypass_state", device_class=SensorDeviceClass.ENUM, options=list(BYPASS_STATES)
     ),
     SensorEntityDescription(
         key="fan_stage", device_class=SensorDeviceClass.ENUM, options=list(FAN_STAGES)

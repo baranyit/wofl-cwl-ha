@@ -1,4 +1,5 @@
-"""The fan stage control. Exists only with write mode on; the read-only stage is a sensor."""
+"""The fan stage control. Exists only with write mode on and a writable catalog message (none in
+the read phase); the read-only stage is a sensor."""
 
 from __future__ import annotations
 
@@ -8,12 +9,10 @@ from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from . import WolfCwlConfigEntry
-from .catalog import MESSAGE_BY_KEY, MESSAGES
+from .catalog import MESSAGE_BY_KEY
 from .const import DOMAIN
 from .entity import WolfCwlEntity, known_keys
 from .errors import CommandRejectedError, EbusdCommandError, WolfCwlError
-
-WRITABLE_KEYS = tuple(message.key for message in MESSAGES if message.writable)
 
 
 async def async_setup_entry(
@@ -24,7 +23,8 @@ async def async_setup_entry(
     if entry.runtime_data.executor is None:
         return
     known = known_keys(entry)
-    async_add_entities(WolfCwlSelect(entry, key) for key in WRITABLE_KEYS if key in known)
+    writable = [m.key for m in MESSAGE_BY_KEY.values() if m.writable and m.key in known]
+    async_add_entities(WolfCwlSelect(entry, key) for key in writable)
 
 
 class WolfCwlSelect(WolfCwlEntity, SelectEntity):

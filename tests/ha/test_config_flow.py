@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import pytest
 from homeassistant import config_entries
 from homeassistant.const import CONF_HOST, CONF_NAME
 from homeassistant.core import HomeAssistant
@@ -78,6 +79,7 @@ async def test_reconfigure_changes_the_address(hass: HomeAssistant, ebusd: FakeE
     assert entry.data[CONF_HTTP_PORT] == 8081 and entry.data[CONF_TCP_PORT] == 8889
 
 
+@pytest.mark.usefixtures("writable_fan_stage")
 async def test_options_enable_writing(hass: HomeAssistant, ebusd: FakeEbusd) -> None:
     entry = make_entry()
     entry.add_to_hass(hass)
