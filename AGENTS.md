@@ -106,7 +106,8 @@ offer them in one line, never try to start them yourself. If the user started th
    `mattpocock-skills:tdd`, red-green slice by slice. For the shape of a new module use
    `mattpocock-skills:codebase-design`. For debugging `mattpocock-skills:diagnosing-bugs`.
 6. **Before committing:** `mattpocock-skills:code-review` on the diff (Standards + Spec). Fix what it
-   finds, then run the quality gates and commit. Write the PR description with `mattpocock-skills:pr`.
+   finds, then run the quality gates and commit. **Before every push:** the security review (see
+   Quality gates). Write the PR description with `mattpocock-skills:pr`.
 7. **Retrospective:** at the end offer `/retro`, especially if the work went sideways.
 
 You are done when the report lists which skill was used in which step, and gives half a sentence for
@@ -130,6 +131,10 @@ python -m pytest
 ruff check . && ruff format --check .
 mypy            # strict, custom_components only
 ```
+
+**Security review before every push**, locally: in Claude Code the `security-review` skill
+(`/security-review`) on the branch's pending changes. Fix real findings before pushing and mention
+the result in the PR description; a push without it is not done.
 
 CI also runs hassfest and HACS validation (the manifest must not list requirements that Home
 Assistant itself provides, e.g. `aiohttp`). Tests use `FakeEbusd`; real sleeps stay below 0.5 s.
@@ -170,9 +175,8 @@ commit message (English, with the attribution lines). Merging requires these che
 `pytest`, `ruff + mypy`, `hassfest`, `HACS validation`. Renaming a workflow job means updating the
 ruleset's required checks in the same change, or every PR waits for a check that never runs.
 
-GitHub Actions are pinned to commit SHAs (Dependabot keeps them current). Pull requests from this
-repository also get an automated Claude security review (`security-review.yml`, needs the
-`CLAUDE_API_KEY` secret).
+GitHub Actions are pinned to commit SHAs (Dependabot keeps them current). There is no security
+review in CI (it would need an API key secret): run it locally instead (see Quality gates).
 
 Releases (HACS installs from GitHub releases): after the merge, with CI, Hassfest and HACS
 validation green on `main`, create a GitHub release `v<version>` (tag on the squash commit, not a
