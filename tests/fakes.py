@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 from typing import Any
 
 from custom_components.wolf_cwl.catalog import CIRCUIT
@@ -61,7 +62,13 @@ class FakeEbusd:
         self.reachable = True
         self.paths: list[str] = []
         self.lines: list[str] = []
-        self.answer = "done"
+        # What ebusd says when the panel and the CWL took a write (seen on our unit).
+        self.answers = {"FanStageSet": "ERR: read timeout", "FanStageNow": "done"}
+        self.panel_stage = 2
+        self.cwl_stage = 2
+        self.hold: asyncio.Event | None = None  # set: the panel's write waits for it
+        self.writing = asyncio.Event()
+        self.lose_answer = False
         self.requests_started = 0
 
     # JsonBackend
@@ -81,7 +88,25 @@ class FakeEbusd:
         self.lines.append(line)
         if not self.reachable:
             raise TransportError("unreachable")
-        if line.startswith("write ") and self.answer == "done":
-            _, _, _, name, value = line.split(" ")
-            self.messages[name] = message(name, int(value) if value.isdigit() else value)
-        return self.answer
+        _, _, _, name, value = line.split(" ")
+        if self.hold is not None and name == "FanStageSet":
+            self.writing.set()
+            await self.hold.wait()
+        answer = self.answers[name]
+        if answer in ("done", "ERR: read timeout"):
+            if name == "FanStageSet":
+                self.panel_stage = int(value)
+            else:
+                self.cwl_stage = int(value)
+        if self.lose_answer:
+            raise TransportError("connection lost")
+        return answer
+
+    def poll_stage(self, lastup: int) -> None:
+        """ebusd reads the CWL's stage again."""
+        self.messages["FanStage"] = message("FanStage", self.cwl_stage, lastup=lastup)
+
+    def keep_alive(self, lastup: int) -> None:
+        """The panel re-sends its stage (about every minute), the CWL follows and is read again."""
+        self.cwl_stage = self.panel_stage
+        self.poll_stage(lastup)

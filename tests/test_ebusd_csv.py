@@ -12,12 +12,14 @@ from custom_components.wolf_cwl.catalog import CIRCUIT, MESSAGES, Kind, Message
 ROOT = Path(__file__).resolve().parent.parent
 CSV_PATH = ROOT / "ebusd" / "cwl.csv"
 CWL_SLAVE = "7c"
+PANEL_SLAVE = "35"
 
 # Column positions in ebusd's message definition format (one field per message here).
-TYPE, CIRCUIT_COL, NAME, ZZ, PBSB, ID, VALUES = 0, 1, 2, 5, 6, 7, 11
+TYPE, CIRCUIT_COL, NAME, ZZ, PBSB, ID, DATATYPE, VALUES = 0, 1, 2, 5, 6, 7, 10, 11
 
 ENUMS = [m for m in MESSAGES if m.kind is Kind.ENUM]
 BOOLEANS = [m for m in MESSAGES if m.kind is Kind.BOOLEAN]
+WRITE_NAMES = [n for m in MESSAGES for n in (m.write_name, m.direct_write_name) if n is not None]
 
 
 def _rows() -> list[list[str]]:
@@ -46,7 +48,7 @@ def _key(message: Message) -> str:
 def test_the_csv_defines_exactly_the_catalog() -> None:
     rows = _rows()
     assert {row[CIRCUIT_COL] for row in rows} == {CIRCUIT}
-    assert sorted(row[NAME] for row in rows) == sorted(m.name for m in MESSAGES)
+    assert sorted(row[NAME] for row in rows) == sorted([m.name for m in MESSAGES] + WRITE_NAMES)
 
 
 @pytest.mark.parametrize("message", MESSAGES, ids=_key)
@@ -58,8 +60,14 @@ def test_every_value_is_polled_from_the_cwl(message: Message) -> None:
     assert len(row[ID]) == 2
 
 
-def test_nothing_is_written_in_the_read_phase() -> None:
-    assert not [row for row in _rows() if row[TYPE].startswith("w")]
+def test_the_only_writes_are_the_fan_stage_frames_seen_on_our_unit() -> None:
+    """``31 35 50 23 05 00 80 15 <stage> 00`` and ``31 7c 40 cb 04 01 01 00 <stage>``."""
+    rows = [row for row in _rows() if row[TYPE] != "r1"]
+    columns = (TYPE, NAME, ZZ, PBSB, ID, DATATYPE)
+    assert [tuple(row[c] for c in columns) for row in rows] == [
+        ("w", "FanStageSet", PANEL_SLAVE, "5023", "008015", "UIN"),
+        ("w", "FanStageNow", CWL_SLAVE, "40cb", "0101", "UIR"),
+    ]
 
 
 @pytest.mark.parametrize("message", ENUMS, ids=_key)
@@ -81,3 +89,5 @@ def test_the_readme_lists_every_message() -> None:
     readme = (ROOT / "ebusd" / "README.md").read_text(encoding="utf-8")
     for message in MESSAGES:
         assert f"`{message.name}`" in readme, message.name
+    for name in WRITE_NAMES:
+        assert f"`{name}`" in readme, name

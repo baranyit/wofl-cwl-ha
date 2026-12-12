@@ -20,9 +20,8 @@ CWL-400 ── eBUS ── esp-ebus adapter (WiFi) ── ebusd (Proxmox LXC) �
 ```
 
 It shows temperatures, fan speeds, air flows, bypass state, the filter warning and the
-fan stage. A fan stage control exists in the code but nothing is writable until a write passes a
-hardware test. ebusd does the bus work (arbitration, polling and decoding with our CSV, raw logging);
-the integration only reads ebusd's cache and, if the user enabled it, sends a `write` command.
+fan stage, and sets the fan stage if the user enabled it (RM-2 wall panel only). ebusd does
+the bus work (arbitration, polling and decoding with our CSV, raw logging); the integration only reads ebusd's cache and, if the user enabled it, sends a `write` command.
 
 The unit has a history of **rebooting when the bus was disturbed** (adapter powered from the bus,
 active scanning, address clash with the factory panel). The bus is therefore treated as **fragile**:
@@ -38,9 +37,11 @@ nothing is ever written unless a user asked.
 2. **No automatic writes.** Setup, polling, reload, diagnostics and unload send nothing over TCP.
    The TCP port is used only for a `write` command a user asked for (the fan stage select).
    The integration never sends `read`, `scan`, `grab` or any other ebusd command.
-3. **Write mode is off by default** (options flow). Only catalog messages with `writable=True` can be
-   written, and only values from their closed `options` set. One write per user action, serialized,
-   no retries, no replay.
+3. **Write mode is off by default** (options flow). Only catalog messages with a `write_name` can be
+   written, and only values from their closed `options` set. One user action sends each of its writes
+   once: `write_name` (the panel, which keeps the value) and, only if that went out,
+   `direct_write_name` (the CWL, for an immediate effect). Serialized, no retries, no replay; ebusd
+   itself must run with `--sendretries=0`. "Sent" is not "done": only a later reading confirms it.
 4. **Never silently round or guess.** A value outside the allowed set is rejected before any I/O.
    A message ebusd does not report is absent (entity not created); a message older than the stale
    limit makes its entity unavailable, never shows an old value as current.
@@ -76,7 +77,7 @@ references and no bus-querying HTTP parameters; only `ebusd_tcp.py` opens a TCP 
 | Term | Meaning | In code |
 |---|---|---|
 | CWL | the Wolf ventilation unit (eBUS slave 0x7C, master 0x77) | device |
-| panel | the factory Wolf control panel on the bus (master 0x30) | — |
+| panel | the Wolf **RM-2** wall panel on the bus (master 0x30, slave 0x35); re-sends its fan stage to the CWL every ~60 s | — |
 | outdoor air (Außenluft) | fresh air entering the unit | `outdoor_air_temperature` |
 | supply air (Zuluft) | air blown into the rooms (no temperature sensor) | `supply_air_flow`, `supply_fan_speed` |
 | extract air (Abluft) | air taken from the rooms | `extract_air_temperature`, `extract_air_flow` |
@@ -86,8 +87,9 @@ references and no bus-querying HTTP parameters; only `ebusd_tcp.py` opens a TCP 
 | filter warning | the CWL reports the filter as dirty | `filter_dirty` |
 | passive phase | ebusd runs `--readonly` on the adapter's listen-only port; nothing can be written | — |
 | read phase | ebusd polls the CSV's `r1` messages (own address 0x31, enhanced port); no `w` messages | — |
-| write phase | after a hardware-approved write test: the CSV gets a `w` line and the catalog message `writable=True` | `writable` |
-| circuit | ebusd's name for one device's message set; ours is `cwl` | `CIRCUIT` |
+| write phase | `w` messages after a hardware-approved write test; since 2026-12-12 for the fan stage | `write_name`, `direct_write_name` |
+| requested option | a fan stage that was sent but not yet confirmed by a later reading | `coordinator.requests` |
+| circuit | ebusd's name for a message set; ours is `cwl` and includes the one write to the panel | `CIRCUIT` |
 
 Bus masters seen so far: **0x30, 0x77, 0xF1**. ebusd must never use one of them as its own address
 (`-a`); ebusd uses `0x31` from the read phase on.
@@ -122,8 +124,8 @@ each skipped step on why it was skipped.
 ## Working on it
 
 - Adding a value: add a `Message` to `catalog.py` (read-only unless the maintainer asked for it
-  as a control; `fan_stage` becomes the first once a write is verified), the matching line in the ebusd CSV, an entity description, en + hu strings and a
-  `FakeEbusd` entry in the tests. Unique ID is `wolf_cwl_<key>`.
+  as a control; `fan_stage` is the only one), the matching
+  line in the ebusd CSV, an entity description, en + hu strings and a `FakeEbusd` entry in the tests. Unique ID is `wolf_cwl_<key>`.
 - Keep `strings.json` and `translations/en.json` identical; every key needs a Hungarian translation.
 - Update `README.md` and docstrings in the same change as the behaviour.
 
@@ -158,8 +160,9 @@ Assistant itself provides, e.g. `aiohttp`). Tests use `FakeEbusd`; real sleeps s
 - A writable catalog message is offered only with write mode on. Before the maintainer turns write
   mode on for real, the write needs a hardware-approved test (pattern above).
 - Validated so far: ebusd receives the bus (four masters with ebusd at 0x31) and, in the read phase
-  (2026-12-06), every polled CSV message reads back plausibly. Our unit has no humidity sensor. No
-  write is verified.
+  (2026-12-06), every polled CSV message reads back plausibly. Our unit has no humidity sensor. The
+  fan stage write (`FanStageSet`, then `FanStageNow`) is verified since 2026-12-12 between stages 2
+  and 3 with the panel in manual mode; stages 0 and 1 and the panel's Auto mode are not.
 
 ## Git, versioning and releases
 

@@ -1,7 +1,12 @@
-"""The fan stage control. Exists only with write mode on and a writable catalog message (none in
-the read phase); the read-only stage is a sensor."""
+"""The fan stage control. Exists only with write mode on; the read-only stage is a sensor.
+
+The state is always the stage ebusd last read from the CWL. A stage the user chose is in the
+``requested_option`` attribute until a later reading shows that the unit kept it, or did not.
+"""
 
 from __future__ import annotations
+
+from typing import Any
 
 from homeassistant.components.select import SelectEntity
 from homeassistant.core import HomeAssistant
@@ -36,6 +41,11 @@ class WolfCwlSelect(WolfCwlEntity, SelectEntity):
     def current_option(self) -> str | None:
         reading = self.reading
         return reading.value if reading is not None and isinstance(reading.value, str) else None
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        request = self.coordinator.requests.get(self._key)
+        return {"requested_option": request.value if request else None}
 
     async def async_select_option(self, option: str) -> None:
         try:
