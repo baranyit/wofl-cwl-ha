@@ -8,7 +8,7 @@
 [![Hassfest](https://github.com/baranyit/wofl-cwl-ha/actions/workflows/hassfest.yml/badge.svg)](https://github.com/baranyit/wofl-cwl-ha/actions/workflows/hassfest.yml)
 [![HACS validation](https://github.com/baranyit/wofl-cwl-ha/actions/workflows/hacs.yml/badge.svg)](https://github.com/baranyit/wofl-cwl-ha/actions/workflows/hacs.yml)
 
-Status: early beta (0.4.1, 2026-12-12). The ebusd CSV follows the Brink/ENCON message layout the CWL
+Status: early beta (0.5.0, 2026-12-12). The ebusd CSV follows the Brink/ENCON message layout the CWL
 shares, and every polled value reads back plausibly on our unit. The fan stage can be set on a system
 with a Wolf **RM-2** wall panel (opt-in).
 
@@ -28,7 +28,7 @@ CWL-400 ── eBUS ── eBUS adapter ── ebusd ──HTTP (read) / TCP (wr
 | Other metrics | supply and exhaust fan speed, supply and extract air flow (no humidity: our unit has no humidity sensor) |
 | States | bypass (initializing, opening, closing, open, closed, error, calibrating), fan stage (0 humidity protection, 1 reduced, 2 nominal, 3 intensive) |
 | Binary sensor | filter (on = dirty) |
-| Control | **fan stage** select, 0-3 (only with write mode on, off by default) |
+| Control | **Ventilation** fan: off and three speeds (only with write mode on, off by default) |
 
 An entity is created only for values ebusd's configuration defines. A value not updated for 15
 minutes shows as unavailable instead of an old number (ebusd polls each one about every 90 s). When
@@ -36,13 +36,27 @@ ebusd loses the bus signal, every entity becomes unavailable.
 
 ### Setting the fan stage
 
+| Fan | Stage |
+|---|---|
+| off | 0 humidity protection (the unit keeps running) |
+| 33 % | 1 reduced |
+| 66 % | 2 nominal |
+| 100 % | 3 intensive |
+
+Turning the fan on without a speed sets stage 1; if it is already on, it keeps its stage. A percentage
+in between is refused, not rounded (34, 67 and 99 are accepted, because some
+clients round the steps that way).
+
 The RM-2 panel re-sends its own stage to the CWL about every minute, so a stage written to the CWL
-alone is soon undone. One change of the select therefore sends two writes: the stage to the panel, then,
+alone is soon undone. One change of the fan therefore sends two writes: the stage to the panel, then,
 if that went out, the same stage to the CWL, which switches at once.
 
-- The select shows the stage ebusd last **read** from the CWL, so the display usually follows within
-  a minute or two. Until a later reading shows that the unit kept the stage, the attribute
-  `requested_option` holds the chosen one. If it did not, a warning is logged and diagnostics list it.
+- The fan shows the chosen stage at once. The first reading of the CWL taken after the write decides:
+  if it has another stage, the fan goes back to that one. If the second write (to the CWL) failed, the
+  fan waits 75 s for the panel to pass the stage on. Without any new reading it goes back after 5 minutes.
+  If ebusd's answer is lost, the action fails and the fan shows the last reading.
+  The **Fan stage** sensor always shows the stage as read, so it follows a minute or two later.
+- If the unit did not keep the stage, a warning is logged and diagnostics list it.
 - If the write to the panel does not go out, the action fails with an error and nothing else is sent.
   Nothing is ever repeated automatically: choose the stage again. If only the second write fails, it
   is listed in diagnostics and the unit switches with the panel's next message instead. (About 3 % of the transmissions break
@@ -80,7 +94,7 @@ if that went out, the same stage to the CWL, which switches at once.
 | Polled values (temperatures, fan speeds, flows, bypass, filter) | read from the unit, plausible (2026-12-06, read phase) |
 | Fan stage written to the RM-2 panel (`50 23` ID `80 15`) | verified (2026-12-12): 3 → 2, the CWL followed with the panel's next message and kept it |
 | Fan stage written to the CWL (`40 CB`) | verified (2026-12-06): switches at once, until the panel's next message |
-| Both in one action, as the select does | verified (2026-12-12): 2 → 3 and 3 → 2, each held for the 5 minutes watched; the panel in manual mode |
+| Both in one action, as the fan does | verified (2026-12-12): 2 → 3 and 3 → 2, each held for the 5 minutes watched; the panel in manual mode |
 
 ## Development
 

@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.5.0 (unreleased, beta)
+
+The fan stage control is now a fan entity (`fan.wolf_cwl_ventilation`) instead of a select (breaking:
+the select is removed; change automations and cards that use it). Off is stage 0, humidity protection;
+33, 66 and 100 % are stages 1 to 3; turning it on without a speed sets stage 1. It shows the chosen
+stage at once and goes back if the next reading of the CWL has another one, if none comes for 5 minutes,
+or if the action fails; the `fan_stage` sensor still shows readings only. The `requested_option`
+attribute is gone. What is sent to the bus has not changed.
+
 ## 0.4.1 (unreleased, beta)
 
 CI only, no change in the integration: GitHub Actions updated (`actions/checkout` 7.0.1,

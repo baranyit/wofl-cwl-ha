@@ -14,6 +14,7 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import CONF_HOST, Platform
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import device_registry as dr
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
 from .commands import CommandExecutor
@@ -32,7 +33,7 @@ from .const import (
 from .coordinator import WolfCwlCoordinator
 from .runtime import build_executor, build_read_client
 
-PLATFORMS: list[Platform] = [Platform.BINARY_SENSOR, Platform.SELECT, Platform.SENSOR]
+PLATFORMS: list[Platform] = [Platform.BINARY_SENSOR, Platform.FAN, Platform.SENSOR]
 
 
 @dataclass(slots=True)
@@ -70,6 +71,11 @@ async def async_setup_entry(hass: HomeAssistant, entry: WolfCwlConfigEntry) -> b
         name=entry.title,
         sw_version=coordinator.data.status.version if coordinator.data else None,
     )
+    registry = er.async_get(hass)
+    # The fan stage was a select before 0.5.0.
+    if old := registry.async_get_entity_id(Platform.SELECT, DOMAIN, f"{DOMAIN}_fan_stage"):
+        registry.async_remove(old)
+
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     return True
 

@@ -90,4 +90,4 @@ async def test_options_enable_writing(hass: HomeAssistant, ebusd: FakeEbusd) -> 
     assert result["type"] is FlowResultType.CREATE_ENTRY
     await hass.async_block_till_done()
     assert entry.options == {CONF_POLL_INTERVAL: 15, CONF_WRITE_ENABLED: True}
-    assert hass.states.get("select.wolf_cwl_fan_stage") is not None
+    assert hass.states.get("fan.wolf_cwl_ventilation") is not None
