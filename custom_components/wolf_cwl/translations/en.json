@@ -35,7 +35,7 @@
     "step": {
       "init": {
         "title": "Polling and fan control",
-        "description": "Polling only reads ebusd's cache; ebusd itself polls the unit. Writing is off by default, and no value is writable yet: the Fan stage control appears only once a stage write is verified on hardware.",
+        "description": "Polling only reads ebusd's cache; ebusd itself polls the unit. Writing is off by default. When on, the Fan stage control sets the stage on the RM-2 wall panel and on the unit, once per change. It needs the write messages of our ebusd CSV and ebusd running with --sendretries=0.",
         "data": {
           "poll_interval": "Poll interval (s)",
           "write_enabled": "Enable fan stage control (off by default)"
@@ -107,10 +107,10 @@
       "message": "Command refused before sending: {reason}"
     },
     "command_refused": {
-      "message": "ebusd refused the command: {reason}"
+      "message": "ebusd did not complete the command, choose the stage again: {reason}"
     },
     "command_failed": {
-      "message": "Could not send the command to ebusd: {reason}"
+      "message": "No answer from ebusd, the stage may not have been set: {reason}"
     }
   }
 }

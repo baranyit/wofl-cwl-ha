@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.4.0 (unreleased, beta)
+
+The fan stage can be set (opt-in, systems with an RM-2 wall panel). One change of the fan stage select
+writes the stage to the panel, which keeps it, and then to the CWL, which switches at once. The select
+shows the stage read from the CWL; `requested_option` holds the chosen one until a later reading
+confirms it, and a stage the unit does not keep is logged and listed in diagnostics. No retries.
+Needs the new `ebusd/cwl.csv` (write messages `FanStageSet` and `FanStageNow`) and ebusd running with
+`--sendretries=0`. Verified on the live unit in both directions between
+stages 2 and 3, with the panel in manual mode.
+
 ## 0.3.0 (unreleased, beta)
 
 Extract air humidity removed (breaking: the `extract_air_humidity` entity goes away; remove it by

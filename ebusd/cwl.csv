@@ -1,13 +1,12 @@
-# Wolf CWL-400 Excellent – ebusd message definitions (circuit "cwl").
+# Wolf CWL-400 Excellent with an RM-2 wall panel – ebusd message definitions (circuit "cwl").
 # Message names must match custom_components/wolf_cwl/catalog.py (see README.md in this folder).
 # Format: https://github.com/john30/ebusd/wiki/4.1.-Message-definition
 # Layout: the CWL is a rebranded Brink Renovent Excellent; every value is read with 40 22, NN=01 and
 # a one-byte ID, the reply is 2 bytes big-endian (docs/research/wolf-cwl-ebus.md, source
 # john30/ebusd-configuration src/encon, the Brink name is in the comment column). Base types only,
 # no templates, so this file works on its own in ebusd's --configpath.
-# Type r1: ebusd polls the message itself (one message per --pollinterval). No w lines: nothing is
-# written until a fan stage write passes a hardware-approved test. No humidity: our unit has no RH
-# sensor (ID 21 humidity boost state = 2, sensor not active; ID 20 reads 0.0).
+# Type r1: ebusd polls the message itself (one message per --pollinterval). No humidity: our unit has
+# no RH sensor (ID 21 humidity boost state = 2, sensor not active; ID 20 reads 0.0).
 #
 # type (r[1-9];w;u),circuit,name,[comment],[QQ],ZZ,PBSB,[ID],field1,part (m/s),datatypes/templates,divider/values,unit,comment
 r1,cwl,FanStage,Brink FanMode,,7c,4022,01,,,UIR,,,0 humidity protection 1 reduced 2 nominal 3 intensive
@@ -19,3 +18,10 @@ r1,cwl,SupplyAirFlow,Brink InletFlow,,7c,4022,0b,,,UIR,,m³/h,
 r1,cwl,ExtractAirFlow,Brink ExhaustFlow,,7c,4022,0c,,,UIR,,m³/h,
 r1,cwl,BypassState,Brink BypassStatus,,7c,4022,0e,,,UIR,0=initializing;1=opening;2=closing;3=open;4=closed;5=error;6=calibrating;255=error,,255 is a second error code in the Brink definitions
 r1,cwl,FilterDirty,Brink FilterStatus,,7c,4022,18,,,UIR,0=no;1=yes,,
+# The only writes: the fan stage, sent only by an explicit write command. One user action writes
+# FanStageSet (the RM-2 panel, slave 35, which keeps the stage and re-sends it to the CWL about every
+# minute), then FanStageNow (the CWL, which switches at once). The panel ACKs without a response, so
+# ebusd reports "ERR: read timeout" although the value was taken; run ebusd with --sendretries=0, or
+# it repeats the write by itself (docs/research/wolf-cwl-fan-stage-control.md, section 4).
+w,cwl,FanStageSet,RM-2 Lüftungsstufe eingestellt,,35,5023,008015,,,UIN,,,0 humidity protection 1 reduced 2 nominal 3 intensive
+w,cwl,FanStageNow,Brink SetFanModeAlt,,7c,40cb,0101,,,UIR,,,0 humidity protection 1 reduced 2 nominal 3 intensive

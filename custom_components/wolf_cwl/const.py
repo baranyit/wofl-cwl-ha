@@ -26,5 +26,10 @@ MAX_POLL_INTERVAL: Final = 600
 HTTP_TIMEOUT: Final = 10.0
 TCP_TIMEOUT: Final = 10.0
 
+# The panel re-sends its own stage about every 60 s. Only a value read from the unit after that
+# shows whether the panel kept a written one; without such a reading the request is given up.
+CONFIRM_AFTER: Final = 75
+CONFIRM_TIMEOUT: Final = 300
+
 # How many recent write errors diagnostics keep.
 MAX_KEPT_ERRORS: Final = 10

@@ -11,7 +11,11 @@ message itself (CSV type ``r1``); the integration still only reads ebusd's cache
 supply- or exhaust-air temperature sensor. Status (2026-12): the layout comes from the official
 ENCON/Brink definitions; every value was read back from our unit on 2026-12-06. There is no
 humidity value: our CWL has no humidity sensor (``40 22`` ID ``21`` = 2, sensor not active).
-Nothing is writable until a fan stage write passes a hardware-approved test.
+
+Only the fan stage is writable. One user action writes it twice: to the wall panel (RM-2), which
+re-sends its own stage to the CWL about every minute and would undo a write to the CWL alone, then
+to the CWL, so that it switches at once. Each write was verified on our unit
+(``docs/research/wolf-cwl-fan-stage-control.md``, section 4).
 """
 
 from __future__ import annotations
@@ -44,10 +48,17 @@ class Message:
     """ebusd field name to read; ``None`` takes the message's first field."""
     options: tuple[str, ...] = ()
     """Closed value set of an ``ENUM`` message, as strings."""
-    writable: bool = False
-    """Only a writable message can be sent to ebusd, and only with write mode on."""
+    write_name: str | None = None
+    """ebusd message that sets this value for good; ``None`` means read-only."""
+    direct_write_name: str | None = None
+    """ebusd message sent right after a successful ``write_name``, for an immediate effect."""
     max_age: int = DEFAULT_MAX_AGE
     """Seconds after which a value is stale."""
+
+    @property
+    def writable(self) -> bool:
+        """Only a writable message can be sent to ebusd, and only with write mode on."""
+        return self.write_name is not None
 
 
 FAN_STAGES: Final = ("0", "1", "2", "3")
@@ -73,7 +84,14 @@ MESSAGES: Final[tuple[Message, ...]] = (
     Message("extract_air_flow", "ExtractAirFlow", Kind.NUMBER),
     Message("bypass_state", "BypassState", Kind.ENUM, options=BYPASS_STATES),
     Message("filter_dirty", "FilterDirty", Kind.BOOLEAN),
-    Message("fan_stage", "FanStage", Kind.ENUM, options=FAN_STAGES),
+    Message(
+        "fan_stage",
+        "FanStage",
+        Kind.ENUM,
+        options=FAN_STAGES,
+        write_name="FanStageSet",
+        direct_write_name="FanStageNow",
+    ),
 )
 
 MESSAGE_BY_KEY: Final = {message.key: message for message in MESSAGES}
