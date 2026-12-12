@@ -35,7 +35,7 @@
     "step": {
       "init": {
         "title": "Lekérdezés és ventilátorvezérlés",
-        "description": "A lekérdezés csak az ebusd tárolt adatait olvassa; az egységet maga az ebusd kérdezi le. Az írás alapból ki van kapcsolva. Bekapcsolva a Ventilációs fokozat vezérlő az RM-2 fali kezelőn és a gépen is beállítja a fokozatot, változtatásonként egyszer. Ehhez az ebusd CSV-nk írási üzenetei és --sendretries=0 kapcsolóval futó ebusd kell.",
+        "description": "A lekérdezés csak az ebusd tárolt adatait olvassa; az egységet maga az ebusd kérdezi le. Az írás alapból ki van kapcsolva. Bekapcsolva a Szellőztetés ventilátor az RM-2 fali kezelőn és a gépen is beállítja a fokozatot, változtatásonként egyszer. Ehhez az ebusd CSV-nk írási üzenetei és --sendretries=0 kapcsolóval futó ebusd kell.",
         "data": {
           "poll_interval": "Lekérdezési időköz (mp)",
           "write_enabled": "Ventilációs fokozat vezérlése (alapból ki)"
@@ -90,15 +90,9 @@
         "name": "Szűrő"
       }
     },
-    "select": {
+    "fan": {
       "fan_stage": {
-        "name": "Ventilációs fokozat",
-        "state": {
-          "0": "Páravédelem",
-          "1": "Csökkentett",
-          "2": "Névleges",
-          "3": "Intenzív"
-        }
+        "name": "Szellőztetés"
       }
     }
   },

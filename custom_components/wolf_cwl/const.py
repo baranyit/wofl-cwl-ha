@@ -31,5 +31,9 @@ TCP_TIMEOUT: Final = 10.0
 CONFIRM_AFTER: Final = 75
 CONFIRM_TIMEOUT: Final = 300
 
+# A reading this long after the direct write shows its effect. The margin covers whole-second times
+# and a small difference between ebusd's clock and ours.
+APPLIED_AFTER: Final = 5
+
 # How many recent write errors diagnostics keep.
 MAX_KEPT_ERRORS: Final = 10

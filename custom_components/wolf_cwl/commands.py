@@ -44,11 +44,12 @@ class CommandExecutor:
         self.writes_sent = 0
         self.errors: deque[str] = deque(maxlen=MAX_KEPT_ERRORS)
 
-    async def execute(self, message: Message, value: str) -> None:
+    async def execute(self, message: Message, value: str) -> bool:
         """Send one validated value. Raises if the lasting write did not go out.
 
         Returning means "sent", not "taken": the panel does not answer a write (``ebusd_tcp``). A
         failed direct write is only recorded, because the lasting one still takes effect, later.
+        Returns whether the value was applied at once, i.e. the direct write went out too.
         """
         name, value = validate_command(message, value, True)
         label = f"{message.key}={value}"
@@ -59,11 +60,13 @@ class CommandExecutor:
                 self.record_error(f"{label}: {err}")
                 raise
             if message.direct_write_name is None:
-                return
+                return False
             try:
                 check_write_answer(await self._send(message.direct_write_name, value))
             except WolfCwlError as err:
                 self.record_error(f"{label} ({message.direct_write_name}): {err}")
+                return False
+            return True
 
     async def _send(self, name: str, value: str) -> str:
         line = write_command(self._circuit, name, value)

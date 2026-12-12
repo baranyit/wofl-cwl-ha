@@ -35,7 +35,7 @@
     "step": {
       "init": {
         "title": "Polling and fan control",
-        "description": "Polling only reads ebusd's cache; ebusd itself polls the unit. Writing is off by default. When on, the Fan stage control sets the stage on the RM-2 wall panel and on the unit, once per change. It needs the write messages of our ebusd CSV and ebusd running with --sendretries=0.",
+        "description": "Polling only reads ebusd's cache; ebusd itself polls the unit. Writing is off by default. When on, the Ventilation fan sets the stage on the RM-2 wall panel and on the unit, once per change. It needs the write messages of our ebusd CSV and ebusd running with --sendretries=0.",
         "data": {
           "poll_interval": "Poll interval (s)",
           "write_enabled": "Enable fan stage control (off by default)"
@@ -90,15 +90,9 @@
         "name": "Filter"
       }
     },
-    "select": {
+    "fan": {
       "fan_stage": {
-        "name": "Fan stage",
-        "state": {
-          "0": "Humidity protection",
-          "1": "Reduced",
-          "2": "Nominal",
-          "3": "Intensive"
-        }
+        "name": "Ventilation"
       }
     }
   },

@@ -31,7 +31,7 @@ The CWL has no supply- or exhaust-air temperature sensor, and ours has no humidi
 humidity boost state, reads 2 = sensor not active; ID `20` reads 0.0). Type ID `04` reads 28, which
 is not in Brink's type table.
 
-Two more messages are writes (type `w`), sent only when the integration's fan stage select is used, in
+Two more messages are writes (type `w`), sent only when the integration's fan is used, in
 this order:
 
 | Message name | Slave | Command and ID | Value | Answer |

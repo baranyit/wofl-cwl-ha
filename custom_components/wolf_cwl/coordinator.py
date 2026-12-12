@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import math
 import time
 from dataclasses import dataclass
 from datetime import timedelta
@@ -14,8 +15,8 @@ from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, Upda
 
 from .catalog import MESSAGE_BY_KEY
 from .client import EbusdReadClient
-from .commands import CommandExecutor
-from .const import CONFIRM_AFTER, CONFIRM_TIMEOUT, DOMAIN
+from .commands import CommandExecutor, validate_command
+from .const import APPLIED_AFTER, CONFIRM_AFTER, CONFIRM_TIMEOUT, DOMAIN
 from .errors import CommandRejectedError, EbusdCommandError, RejectReason, WolfCwlError
 from .models import Snapshot
 
@@ -25,12 +26,15 @@ if TYPE_CHECKING:
 _LOGGER = logging.getLogger(__name__)
 
 
-@dataclass(frozen=True, slots=True)
-class RequestedOption:
+@dataclass(slots=True, eq=False)
+class RequestedValue:
     """A value the user asked for that no later reading has confirmed yet."""
 
     value: str
     sent_at: float
+    decided_from: float = math.inf
+    """The first reading this new (``lastup``) is shown instead of the value. Infinite while it is
+    being sent, 0 after a lost answer."""
 
 
 class WolfCwlCoordinator(DataUpdateCoordinator[Snapshot]):
@@ -53,11 +57,21 @@ class WolfCwlCoordinator(DataUpdateCoordinator[Snapshot]):
         )
         self.client = client
         self.executor = executor
-        self.requests: dict[str, RequestedOption] = {}
-        """Unconfirmed requests by catalog key. Watched only, never sent again."""
+        self._requests: dict[str, list[RequestedValue]] = {}
+        """Unconfirmed requests by catalog key, the latest last. Watched only, never sent again."""
 
     def now(self) -> float:
         return time.time()
+
+    def requested_value(self, key: str) -> str | None:
+        """The requested value to show instead of the reading, or ``None`` (``RequestedValue``)."""
+        requests = self._requests.get(key)
+        if not requests or self.data is None:
+            return None
+        request, reading = requests[-1], self.data.readings.get(key)
+        if reading is not None and reading.lastup >= request.decided_from:
+            return None
+        return request.value
 
     async def _async_update_data(self) -> Snapshot:
         now = self.now()
@@ -73,7 +87,8 @@ class WolfCwlCoordinator(DataUpdateCoordinator[Snapshot]):
     def _settle_requests(self, snapshot: Snapshot, now: float) -> None:
         if self.executor is None:
             return
-        for key, request in list(self.requests.items()):
+        for key, requests in list(self._requests.items()):
+            request = requests[-1]
             reading = snapshot.readings.get(key)
             if reading is not None and reading.lastup >= request.sent_at + CONFIRM_AFTER:
                 kept = reading.value == request.value
@@ -82,7 +97,7 @@ class WolfCwlCoordinator(DataUpdateCoordinator[Snapshot]):
                 problem = "no new reading confirmed it"
             else:
                 continue
-            del self.requests[key]
+            del self._requests[key]
             if problem is not None:
                 self.executor.record_error(f"{key}={request.value}: {problem}")
 
@@ -96,16 +111,27 @@ class WolfCwlCoordinator(DataUpdateCoordinator[Snapshot]):
         await self.async_request_refresh()
 
     async def _execute(self, executor: CommandExecutor, key: str, value: str) -> None:
-        before = self.requests.get(key)
-        # Watched from the start: after a lost answer the outcome is unknown, not negative.
-        self.requests[key] = request = RequestedOption(value, self.now())
+        message = MESSAGE_BY_KEY[key]
+        validate_command(message, value, True)  # before it is shown
+        request = RequestedValue(value, self.now())
+        self._requests.setdefault(key, []).append(request)
+        self.async_update_listeners()
         try:
-            await executor.execute(MESSAGE_BY_KEY[key], value)
-        except (CommandRejectedError, EbusdCommandError):
-            if self.requests.get(key) is request:  # nothing was sent
-                del self.requests[key]
-                if before is not None:
-                    self.requests[key] = before
+            applied = await executor.execute(message, value)
+            request.sent_at = self.now()  # it may have waited for another action
+            request.decided_from = request.sent_at + (APPLIED_AFTER if applied else CONFIRM_AFTER)
+        except EbusdCommandError:  # nothing was sent: the request before it counts again
+            self._withdraw(key, request)
+            raise
+        except WolfCwlError:  # unknown outcome: the readings are shown, the request stays watched
+            request.decided_from = 0.0
             raise
         finally:
             self.async_update_listeners()
+
+    def _withdraw(self, key: str, request: RequestedValue) -> None:
+        requests = self._requests.get(key, [])
+        if request in requests:
+            requests.remove(request)
+        if not requests:
+            self._requests.pop(key, None)

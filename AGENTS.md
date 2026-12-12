@@ -35,16 +35,20 @@ nothing is ever written unless a user asked.
    Values come from ebusd's cache: what it saw on the bus or polled itself for the CSV's `r1`
    messages. `tests/test_architecture.py` enforces it.
 2. **No automatic writes.** Setup, polling, reload, diagnostics and unload send nothing over TCP.
-   The TCP port is used only for a `write` command a user asked for (the fan stage select).
+   The TCP port is used only for a `write` command a user asked for (the fan entity).
    The integration never sends `read`, `scan`, `grab` or any other ebusd command.
 3. **Write mode is off by default** (options flow). Only catalog messages with a `write_name` can be
    written, and only values from their closed `options` set. One user action sends each of its writes
    once: `write_name` (the panel, which keeps the value) and, only if that went out,
    `direct_write_name` (the CWL, for an immediate effect). Serialized, no retries, no replay; ebusd
-   itself must run with `--sendretries=0`. "Sent" is not "done": only a later reading confirms it.
+   itself must run with `--sendretries=0`. "Sent" is not "done": the
+   fan shows the chosen stage at once, but the first reading that can show the write's effect decides
+   (right after the write; 75 s after sending if the direct write failed). Without one the request is
+   given up after 300 s, and a failed action shows the last reading. Sensors show readings only.
 4. **Never silently round or guess.** A value outside the allowed set is rejected before any I/O.
    A message ebusd does not report is absent (entity not created); a message older than the stale
-   limit makes its entity unavailable, never shows an old value as current.
+   limit makes its entity unavailable, never shows an old value as current. The one exception is the
+   requested value of the fan (invariant 3).
 5. **The catalog is a contract with our ebusd CSV.** `catalog.py` names the circuit and the message
    names that `ebusd/` CSV files must produce. Renaming a message is a breaking change for both sides
    and is done in one change.
@@ -61,7 +65,7 @@ custom_components/wolf_cwl/
   ebusd_http.py client.py                     READ path (HTTP GET only, never references writes)
   ebusd_tcp.py commands.py                    the ONLY write route (TCP `write` line)
   runtime.py                                  read client / command executor factories
-  coordinator.py entity.py sensor.py binary_sensor.py select.py
+  coordinator.py entity.py sensor.py binary_sensor.py fan.py
   config_flow.py diagnostics.py __init__.py   Home Assistant layer
   brand/ strings.json translations/{en,hu}.json
 ebusd/        our ebusd CSV for the CWL (message names must match catalog.py)
@@ -88,7 +92,7 @@ references and no bus-querying HTTP parameters; only `ebusd_tcp.py` opens a TCP 
 | passive phase | ebusd runs `--readonly` on the adapter's listen-only port; nothing can be written | — |
 | read phase | ebusd polls the CSV's `r1` messages (own address 0x31, enhanced port); no `w` messages | — |
 | write phase | `w` messages after a hardware-approved write test; since 2026-12-12 for the fan stage | `write_name`, `direct_write_name` |
-| requested option | a fan stage that was sent but not yet confirmed by a later reading | `coordinator.requests` |
+| requested value | a fan stage the user chose that no later reading has confirmed yet; the fan shows it until a reading decides (invariant 3) | `coordinator.requested_value` |
 | circuit | ebusd's name for a message set; ours is `cwl` and includes the one write to the panel | `CIRCUIT` |
 
 Bus masters seen so far: **0x30, 0x77, 0xF1**. ebusd must never use one of them as its own address
