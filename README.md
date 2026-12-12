@@ -8,7 +8,7 @@
 [![Hassfest](https://github.com/baranyit/wofl-cwl-ha/actions/workflows/hassfest.yml/badge.svg)](https://github.com/baranyit/wofl-cwl-ha/actions/workflows/hassfest.yml)
 [![HACS validation](https://github.com/baranyit/wofl-cwl-ha/actions/workflows/hacs.yml/badge.svg)](https://github.com/baranyit/wofl-cwl-ha/actions/workflows/hacs.yml)
 
-Status: early beta (0.4.0, 2026-12-12). The ebusd CSV follows the Brink/ENCON message layout the CWL
+Status: early beta (0.4.1, 2026-12-12). The ebusd CSV follows the Brink/ENCON message layout the CWL
 shares, and every polled value reads back plausibly on our unit. The fan stage can be set on a system
 with a Wolf **RM-2** wall panel (opt-in).
 
