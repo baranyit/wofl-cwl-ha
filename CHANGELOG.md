@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4.1 (unreleased, beta)
+
+CI only, no change in the integration: GitHub Actions updated (`actions/checkout` 7.0.1,
+`astral-sh/setup-uv` 10.4.2, the current `home-assistant/actions/hassfest`).
+
 ## 0.4.0 (unreleased, beta)
 
 The fan stage can be set (opt-in, systems with an RM-2 wall panel). One change of the fan stage select
